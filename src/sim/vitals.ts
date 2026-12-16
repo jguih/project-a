@@ -1,16 +1,25 @@
-import { type CreateVitalsControllerParams, type VitalsController, type VitalsState } from './vitals.types';
+import {
+  type CreateVitalsControllerParams,
+  type VitalsController,
+  type VitalsState,
+} from "./vitals.types";
 
-export function createVitalsState(overrides: Partial<VitalsState> = {}): VitalsState {
+export function createVitalsState(
+  overrides: Partial<VitalsState> = {},
+): VitalsState {
   return {
     shield: 100,
     maxShield: 100,
     hp: 100,
     maxHp: 100,
-    ...overrides
-  }
+    ...overrides,
+  };
 }
 
-export function applyIncomingDamage(args: { state: VitalsState, amount: number }): void {
+export function applyIncomingDamage(args: {
+  state: VitalsState;
+  amount: number;
+}): void {
   const { state, amount } = args;
 
   if (state.hp <= 0 || amount <= 0) return;
@@ -25,13 +34,16 @@ export function applyIncomingDamage(args: { state: VitalsState, amount: number }
   }
 }
 
-export function createVitalsController(params: CreateVitalsControllerParams): VitalsController {
-  const state = createVitalsState({ ...params.initialState })
+export function createVitalsController(
+  params: CreateVitalsControllerParams,
+): VitalsController {
+  const state = createVitalsState({ ...params.initialState });
 
   return {
     get state() {
-      return state
+      return state;
     },
-    applyIncomingDamage: (damageArgs) => applyIncomingDamage({ ...damageArgs, state: state })
+    applyIncomingDamage: (damageArgs) =>
+      applyIncomingDamage({ ...damageArgs, state: state }),
   };
 }

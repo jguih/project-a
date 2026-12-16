@@ -8,13 +8,13 @@ export interface VitalsState {
 export type ApplyIncomingDamageFnArgs = {
   state: VitalsState;
   amount: number;
-}
+};
 
 export type CreateVitalsControllerParams = {
-  initialState: VitalsState
-}
+  initialState: VitalsState;
+};
 
 export type VitalsController = {
   get state(): VitalsState;
-  applyIncomingDamage: (args: Omit<ApplyIncomingDamageFnArgs, 'state'>) => void
-}
+  applyIncomingDamage: (args: Omit<ApplyIncomingDamageFnArgs, "state">) => void;
+};
