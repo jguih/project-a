@@ -107,7 +107,7 @@ export function getVitalsSnapshot({ state }: GetVitalsSnapshotFnArgs): VitalsSna
 }
 
 export function createVitalsController(
-  params: CreateVitalsControllerParams,
+  params: CreateVitalsControllerParams = {},
 ): VitalsController {
   const state = createVitalsState({ ...params.initialState });
 

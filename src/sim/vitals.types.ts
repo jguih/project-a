@@ -65,7 +65,7 @@ export type GetVitalsSnapshotFnArgs = {
 export type ApplyIncomingDamageFnArgs = ModifierFnArgs;
 
 export type CreateVitalsControllerParams = {
-  initialState: InitVitalsState;
+  initialState?: InitVitalsState;
 };
 
 export interface VitalsController {
