@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { createVitalsController } from "./vitals";
-import type { InitVitalsState, VitalsState } from "./vitals.types";
+import { describe, expect, it } from 'vitest';
+import { createVitalsController } from './vitals';
+import type { InitVitalsState, VitalsState } from './vitals.types';
 
-describe("VitalsController", () => {
-  it("absorbs damage with shield first and spills overflow into hp", () => {
+describe('VitalsController', () => {
+  it('absorbs damage with shield first and spills overflow into hp', () => {
     // Arrange
     const vitals = createVitalsController({
       initialState: {
@@ -29,7 +29,7 @@ describe("VitalsController", () => {
 
   /** ˋamountˋ has to be <= 0 */
   it.each([{ amount: 0 }, { amount: -10 }, { amount: -999 }])(
-    "dont absorb damage if given amount is $amount",
+    'dont absorb damage if given amount is $amount',
     ({ amount }) => {
       // Arrange
       const vitals = createVitalsController({
@@ -55,7 +55,7 @@ describe("VitalsController", () => {
     },
   );
 
-  it("heals", () => {
+  it('heals', () => {
     // Arrange
     const vitals = createVitalsController({
       initialState: {
@@ -74,7 +74,7 @@ describe("VitalsController", () => {
   });
 
   it.each([{ amount: -50 }, { amount: 0 }])(
-    "ignore $amount when healing",
+    'ignore $amount when healing',
     ({ amount }) => {
       // Arrange
       const vitals = createVitalsController({
@@ -94,7 +94,7 @@ describe("VitalsController", () => {
     },
   );
 
-  it("recovers shield", () => {
+  it('recovers shield', () => {
     // Arrange
     const vitals = createVitalsController({
       initialState: {
@@ -113,7 +113,7 @@ describe("VitalsController", () => {
   });
 
   it.each([{ amount: -50 }, { amount: 0 }])(
-    "ignore $amount when recovering shield",
+    'ignore $amount when recovering shield',
     ({ amount }) => {
       // Arrange
       const vitals = createVitalsController({

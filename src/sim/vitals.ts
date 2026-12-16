@@ -12,7 +12,7 @@ import {
   type VitalsController,
   type VitalsSnapshot,
   type VitalsState,
-} from "./vitals.types";
+} from './vitals.types';
 
 //#region static system vitals params
 
@@ -68,9 +68,7 @@ function createHpState(init: InitHpStateArgs = {}): HpState {
   };
 }
 
-export function createVitalsState(
-  overrides: InitVitalsState = {},
-): VitalsState {
+export function createVitalsState(overrides: InitVitalsState = {}): VitalsState {
   return {
     shield: createShieldState(overrides.shield),
     hp: createHpState(overrides.hp),
@@ -99,9 +97,7 @@ export function recoverShield({ state, amount }: RecoverShieldFnArgs): void {
   state.shield.add(amount);
 }
 
-export function getVitalsSnapshot({
-  state,
-}: GetVitalsSnapshotFnArgs): VitalsSnapshot {
+export function getVitalsSnapshot({ state }: GetVitalsSnapshotFnArgs): VitalsSnapshot {
   return {
     shield: state.shield.value,
     maxShield: state.shield.maxValue,
@@ -116,8 +112,7 @@ export function createVitalsController(
   const state = createVitalsState({ ...params.initialState });
 
   return {
-    applyIncomingDamage: (damageArgs) =>
-      applyIncomingDamage({ ...damageArgs, state }),
+    applyIncomingDamage: (damageArgs) => applyIncomingDamage({ ...damageArgs, state }),
     healHp: (healArgs) => healHp({ ...healArgs, state }),
     recoverShield: (recoverArgs) => recoverShield({ ...recoverArgs, state }),
     getVitalsSnapshot: () => getVitalsSnapshot({ state }),
