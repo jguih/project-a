@@ -44,7 +44,7 @@ describe("VitalsController", () => {
           },
         },
       });
-      
+
       // Act
       const beforeSnapshot = vitals.getVitalsSnapshot();
       vitals.applyIncomingDamage({ amount });
@@ -52,6 +52,84 @@ describe("VitalsController", () => {
 
       // Assert
       expect(beforeSnapshot).toEqual(afterSnapshot);
+    },
+  );
+
+  it("heals", () => {
+    // Arrange
+    const vitals = createVitalsController({
+      initialState: {
+        hp: {
+          value: 60,
+          maxValue: 100,
+        },
+      },
+    });
+
+    // Act
+    vitals.healHp({ amount: 50 });
+
+    // Assert
+    expect(vitals.getVitalsSnapshot().hp).toBe(100);
+  });
+
+  it.each([{ amount: -50 }, { amount: 0 }])(
+    "ignore $amount when healing",
+    ({ amount }) => {
+      // Arrange
+      const vitals = createVitalsController({
+        initialState: {
+          hp: {
+            value: 60,
+            maxValue: 100,
+          },
+        },
+      });
+
+      // Act
+      vitals.healHp({ amount });
+
+      // Assert
+      expect(vitals.getVitalsSnapshot().hp).toBe(60);
+    },
+  );
+
+  it("recovers shield", () => {
+    // Arrange
+    const vitals = createVitalsController({
+      initialState: {
+        shield: {
+          value: 60,
+          maxValue: 100,
+        },
+      },
+    });
+
+    // Act
+    vitals.recoverShield({ amount: 50 });
+
+    // Assert
+    expect(vitals.getVitalsSnapshot().shield).toBe(100);
+  });
+
+  it.each([{ amount: -50 }, { amount: 0 }])(
+    "ignore $amount when recovering shield",
+    ({ amount }) => {
+      // Arrange
+      const vitals = createVitalsController({
+        initialState: {
+          shield: {
+            value: 60,
+            maxValue: 100,
+          },
+        },
+      });
+
+      // Act
+      vitals.recoverShield({ amount });
+
+      // Assert
+      expect(vitals.getVitalsSnapshot().shield).toBe(60);
     },
   );
 });
