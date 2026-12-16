@@ -116,9 +116,6 @@ export function createVitalsController(
   const state = createVitalsState({ ...params.initialState });
 
   return {
-    get state() {
-      return state;
-    },
     applyIncomingDamage: (damageArgs) =>
       applyIncomingDamage({ ...damageArgs, state }),
     healHp: (healArgs) => healHp({ ...healArgs, state }),

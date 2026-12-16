@@ -22,8 +22,9 @@ describe("VitalsController", () => {
     vitals.applyIncomingDamage({ amount: 65 });
 
     // Assert
-    expect(vitals.state.shield.value).toBe(0);
-    expect(vitals.state.hp.value).toBe(75);
+    const snapshot = vitals.getVitalsSnapshot();
+    expect(snapshot.shield).toBe(0);
+    expect(snapshot.hp).toBe(75);
   });
 
   /** ˋamountˋ has to be <= 0 */

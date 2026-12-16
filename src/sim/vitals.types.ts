@@ -69,7 +69,6 @@ export type CreateVitalsControllerParams = {
 };
 
 export type VitalsController = {
-  get state(): VitalsState;
   applyIncomingDamage: (args: Omit<ApplyIncomingDamageFnArgs, "state">) => void;
   healHp: (args: Omit<HealHpFnArgs, "state">) => void;
   recoverShield: (args: Omit<RecoverShieldFnArgs, "state">) => void;
