@@ -2,29 +2,28 @@
   import { onMount } from 'svelte';
   import { asciiArt } from './assets/art/registry';
   import Shield from './lib/components/Shield.svelte';
+  import { createGameLoopController } from './sim/loop';
   import { createVitalsController } from './sim/vitals';
 
   const DPS = 8;
 
   const vitals = createVitalsController();
+  const loop = createGameLoopController();
+
   let vitalsSnapshot = $state(vitals.getVitalsSnapshot());
 
   onMount(() => {
-    let lastTime = performance.now();
-    let frameId = 0;
+    loop.start();
 
-    const tick = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.1);
-      lastTime = now;
-
+    const unregister = loop.register('frame', ({ dt, frameId }) => {
       vitals.applyIncomingDamage({ amount: DPS * dt });
       vitalsSnapshot = vitals.getVitalsSnapshot();
+    });
 
-      frameId = requestAnimationFrame(tick);
+    return () => {
+      unregister();
+      loop.stop();
     };
-
-    frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
   });
 </script>
 

@@ -5,6 +5,7 @@
   "printWidth": 88,
   "arrowParens": "always",
   "endOfLine": "lf",
+  "tabWidth": 2,
   "plugins": [
     "prettier-plugin-svelte"
   ],
