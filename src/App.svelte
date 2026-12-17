@@ -10,14 +10,14 @@
   const vitals = createVitalsController();
   const loop = createGameLoopController();
 
-  let vitalsSnapshot = $state(vitals.getVitalsSnapshot());
+  let vitalsSnapshot = $state(vitals.getSnapshot());
 
   onMount(() => {
     loop.start();
 
     const unregister = loop.register('frame', ({ dt, frameId }) => {
       vitals.applyIncomingDamage({ amount: DPS * dt });
-      vitalsSnapshot = vitals.getVitalsSnapshot();
+      vitalsSnapshot = vitals.getSnapshot();
     });
 
     return () => {

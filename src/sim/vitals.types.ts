@@ -112,7 +112,7 @@ export interface VitalsSnapshot extends Readonly<{
   hp: number;
   /** Maximum HP value. */
   maxHp: number;
-}> {};
+}> {}
 
 /**
  * Arguments for reading a {@link VitalsSnapshot} from a {@link VitalsState}.
@@ -142,11 +142,11 @@ export interface VitalsController {
   /** Applies incoming damage (shield first, then HP overflow). */
   applyIncomingDamage: (args: Omit<ApplyIncomingDamageFnArgs, 'state'>) => void;
   /** Restores HP up to `maxValue`. */
-  healHp: (args: Omit<HealHpFnArgs, 'state'>) => void;
+  heal: (args: Omit<HealHpFnArgs, 'state'>) => void;
   /** Restores shield up to `maxValue`. */
   recoverShield: (args: Omit<RecoverShieldFnArgs, 'state'>) => void;
   /** Returns a point-in-time snapshot of shield and HP values. */
-  getVitalsSnapshot: () => VitalsSnapshot;
+  getSnapshot: () => VitalsSnapshot;
 }
 
 // #endregion Vitals

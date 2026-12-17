@@ -113,8 +113,8 @@ export function createVitalsController(
 
   return {
     applyIncomingDamage: (damageArgs) => applyIncomingDamage({ ...damageArgs, state }),
-    healHp: (healArgs) => healHp({ ...healArgs, state }),
+    heal: (healArgs) => healHp({ ...healArgs, state }),
     recoverShield: (recoverArgs) => recoverShield({ ...recoverArgs, state }),
-    getVitalsSnapshot: () => getVitalsSnapshot({ state }),
+    getSnapshot: () => getVitalsSnapshot({ state }),
   };
 }
