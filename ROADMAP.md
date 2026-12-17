@@ -16,15 +16,15 @@ _Goal: Complete, unit-tested core loop math and state transitions with zero Svel
 - [~] **Vitals & Damage Flow (`feat/vitals-and-damage`)**
   - [x] `VitalsState` & `createVitalsController` factory (`src/sim/vitals.ts`)
   - [x] Shield absorption → Health overflow → Defeat currency banking
-  - [ ] Clamping edge cases (`healHealth`, `addShieldBuffer`, post-defeat lockouts)
-  - [ ] Unit tests (`src/sim/vitals.test.ts`)
+  - [x] Clamping edge cases (`healHealth`, `addShieldBuffer`, post-defeat lockouts)
+  - [x] Unit tests (`src/sim/vitals.test.ts`)
 - [ ] **Horde Queue, Bash & Overkill (`feat/horde-bash-overkill`)**
   - [ ] Enemy group definitions (Frontline → Rear priority) & wave progression
   - [ ] Next-horde preview data generation
   - [ ] Unit tests (`src/sim/horde.test.ts`)
 - [ ] **Upgrades (`feat/upgrades`)**
   - [ ] Permanent upgrade shop math & cost scaling (`src/sim/upgrades.ts`)
-- [ ] **Main Game Loop (`feat/loop`)**
+- [~] **Main Game Loop (`feat/loop`)**
   - [ ] Main tick coordinator tying slices together (`src/sim/loop.ts`)
 
 ## Milestone 2: Playable Core UI (`src/components/`)

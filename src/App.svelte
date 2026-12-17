@@ -36,6 +36,8 @@
     <div>HP: {vitalsSnapshot.hp}</div>
   </div>
 
+  <pre>--------------------------</pre>
+
   <pre>
     {JSON.stringify(asciiArt, null, 2)}
   </pre>
