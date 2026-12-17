@@ -1,13 +1,13 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+  import { onMount } from 'svelte';
+  import { asciiArt } from './assets/art/registry';
   import Shield from './lib/components/Shield.svelte';
   import { createVitalsController } from './sim/vitals';
 
-  const DPS = 18;
+  const DPS = 8;
 
   const vitals = createVitalsController();
   let vitalsSnapshot = $state(vitals.getVitalsSnapshot());
-  let bashFlashTimer = $state(0);
 
   onMount(() => {
     let lastTime = performance.now();
@@ -16,10 +16,6 @@
     const tick = (now: number) => {
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
-
-      if (bashFlashTimer > 0) {
-        bashFlashTimer = Math.max(0, bashFlashTimer - dt);
-      }
 
       vitals.applyIncomingDamage({ amount: DPS * dt });
       vitalsSnapshot = vitals.getVitalsSnapshot();
@@ -33,10 +29,14 @@
 </script>
 
 <main>
-  <Shield glyph="S" />
+  <Shield />
 
   <div class="readout">
     <div>Shield: {vitalsSnapshot.shield}</div>
     <div>HP: {vitalsSnapshot.hp}</div>
   </div>
+
+  <pre>
+    {JSON.stringify(asciiArt, null, 2)}
+  </pre>
 </main>
