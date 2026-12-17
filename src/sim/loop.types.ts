@@ -7,14 +7,14 @@ export interface GameLoopContext {
 export type GenericHandler = (context: GameLoopContext) => void;
 
 export interface GameLoopControllerParams {
-  onFrame?: GenericHandler;
+  requestFrame?: (cb: (now: number) => void) => number;
+  cancelFrame?: (frameId: number) => void;
 }
 
 export type UnregisterListenerFn = () => void;
 
 export type GameLoopEventMap = {
   frame: GenericHandler;
-  delta: GenericHandler;
 };
 
 export type GameLoopEvent = keyof GameLoopEventMap;

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { createVitalsController } from './vitals';
-import type { InitVitalsState, VitalsState } from './vitals.types';
 
 describe('VitalsController', () => {
   it('absorbs damage with shield first and spills overflow into hp', () => {

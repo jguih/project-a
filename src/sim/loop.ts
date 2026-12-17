@@ -6,9 +6,15 @@ import type {
   GameLoopEventListener,
 } from './loop.types';
 
-export function createGameLoopController({
-  onFrame,
-}: GameLoopControllerParams = {}): GameLoopController {
+export function createGameLoopController(
+  params: GameLoopControllerParams = {
+    requestFrame: requestAnimationFrame,
+    cancelFrame: cancelAnimationFrame,
+  },
+): GameLoopController {
+  const requestFrame = params.requestFrame ?? requestAnimationFrame;
+  const cancelFrame = params.cancelFrame ?? cancelAnimationFrame;
+
   let lastTime = 0;
   let frameId: number | null = null;
   let running = false;
@@ -23,7 +29,6 @@ export function createGameLoopController({
   };
 
   const emitFrame = (ctx: GameLoopContext) => {
-    onFrame?.(ctx);
     emitEvent(ctx, 'frame');
   };
 
@@ -35,7 +40,7 @@ export function createGameLoopController({
 
     emitFrame({ dt, lastTime, frameId });
 
-    frameId = requestAnimationFrame(tick);
+    frameId = requestFrame(tick);
   };
 
   return {
@@ -43,13 +48,13 @@ export function createGameLoopController({
       if (running) return;
       running = true;
       lastTime = performance.now();
-      frameId = requestAnimationFrame(tick);
+      frameId = requestFrame(tick);
     },
     stop() {
       running = false;
       if (frameId) {
-        cancelAnimationFrame(frameId);
-        frameId = 0;
+        cancelFrame(frameId);
+        frameId = null;
       }
     },
     register(event, handler) {
