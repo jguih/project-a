@@ -33,7 +33,7 @@ body {
 }
 
 :root {
-  font-family: monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --space-btn-sm: 0.25rem;
   --space-btn-md: 0.4rem;
@@ -44,8 +44,9 @@ body {
   padding: var(--btn-padding, var(--space-btn-md));
 }
 
-.ascii-art {
-  font-family: monospace;
-  line-height: 1;
+.ascii {
+  font-size: clamp(11px, 3.2vw, 15px);
+  line-height: 1.15;
+  white-space: pre;
   margin: 0;
 }
