@@ -1,8 +1,51 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+@layer base {
+  button {
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: #ffffff;
+  color: #000000;
+  overflow-x: clip;
+}
+
 :root {
   font-family: monospace;
+
+  --space-btn-sm: 0.25rem;
+  --space-btn-md: 0.4rem;
+  --space-btn-lg: 0.75rem;
+}
+
+.btn {
+  padding: var(--btn-padding, var(--space-btn-md));
 }
 
 .ascii-art {
   font-family: monospace;
   line-height: 1;
+  margin: 0;
 }
