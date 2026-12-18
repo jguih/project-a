@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAsciiArt } from './ascii';
 
 describe('Ascii Art Parser', () => {
-  const art = String.raw
-`/=========\ 
+  const art = String.raw`/=========\ 
 |   /===\   |
 |  |  S  |  |
  \  \===/  /

@@ -35,6 +35,6 @@ export function createRoundController(): RoundController {
   return {
     getSnapshot: () => getRoundStateSnapshot(state),
     beginCombat: () => beginCombat(state),
-    beginUpgrade: () => beginUpgrade(state)
-  }
-};
+    beginUpgrade: () => beginUpgrade(state),
+  };
+}
