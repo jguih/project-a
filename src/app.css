@@ -21,6 +21,15 @@
     outline: 2px solid currentColor;
     outline-offset: 2px;
   }
+
+  pre {
+    margin: 0;
+  }
+
+  p {
+    margin: 0;
+    padding: 0;
+  }
 }
 
 html,
@@ -29,24 +38,34 @@ body {
   min-height: 100dvh;
   background: #ffffff;
   color: #000000;
-  overflow-x: clip;
 }
 
 :root {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
   --space-btn-sm: 0.25rem;
   --space-btn-md: 0.4rem;
   --space-btn-lg: 0.75rem;
 }
 
-.btn {
-  padding: var(--btn-padding, var(--space-btn-md));
+.ascii-container {
+  width: 100%;
+  max-width: 46ch;
+  min-width: 0;
+  overflow: hidden;
 }
 
-.ascii {
+.ascii-base {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: clamp(11px, 3.2vw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+
+.ascii-art {
   line-height: 1.15;
   white-space: pre;
-  margin: 0;
+}
+
+.ascii-text {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }

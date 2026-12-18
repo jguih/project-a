@@ -2,7 +2,7 @@
   import AsciiArt from './AsciiArt.svelte';
 </script>
 
-<button class="shield btn">
+<button class="shield">
   <AsciiArt artPath="./shield.txt" label="Central shield" />
 </button>
 

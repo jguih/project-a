@@ -7,4 +7,16 @@
   const length = 46;
 </script>
 
-<pre class="ascii" role="img" aria-label="Division line">{char.repeat(length)}</pre>
+<span
+  class="ascii-base ascii-container ascii-line"
+  role="img"
+  aria-label="Division line"
+>
+  {char.repeat(length)}
+</span>
+
+<style>
+  .ascii-line {
+    white-space: nowrap;
+  }
+</style>
