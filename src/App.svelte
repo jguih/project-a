@@ -9,51 +9,69 @@
   let vitalsSnapshot = $state(vitals.getSnapshot());
 </script>
 
-<div class="viewport-frame">
-  <main class="game-shell">
-    <header class="ascii-container hud-header">
-      <span class="ascii-base ascii-text">PROJECT A</span>
-      <span class="ascii-base ascii-text">LAST RUN 18.4s</span>
-    </header>
-    <section class="ascii-container">
-      <p class="ascii-base ascii-text">[$S] x250</p>
-      <p class="ascii-base ascii-text">
+<main>
+  <header>
+    <span class="text-truncate title">PROJECT A</span>
+    <span class="text-truncate meta">Last Run 18.4s</span>
+  </header>
+  <section class="vitals">
+    <fieldset>
+      <legend>Vitals</legend>
+      <p class="text-truncate">
         [SH] {vitalsSnapshot.shield}/{vitalsSnapshot.maxShield} [{'█'.repeat(16)}]
       </p>
-      <p class="ascii-base ascii-text">
+      <p class="text">
         [HP] {vitalsSnapshot.hp}/{vitalsSnapshot.maxHp} [{'█'.repeat(16)}]
       </p>
-    </section>
-    <div class="shield-container">
-      <Shield />
-    </div>
-  </main>
-</div>
+    </fieldset>
+  </section>
+  <section class="currency">
+    <fieldset>
+      <legend>Currency</legend>
+      <p class="text-truncate">[$S] x250</p>
+    </fieldset>
+  </section>
+  <Shield />
+</main>
 
 <style>
-  .hud-header {
-    display: flex;
-    justify-content: space-between;
-    gap: 1ch;
-  }
-
-  .viewport-frame {
+  main {
+    width: var(--content-width);
     min-height: 100dvh;
-    display: grid;
-    place-items: center;
-  }
-
-  .game-shell {
-    width: 100dvw;
-    min-height: 100%;
     display: flex;
     flex-direction: column;
-    border: 1px solid #1e293b37;
-    overflow-x: clip;
+    gap: 1ch;
+    margin: 0 auto;
+    border-left: solid 1px #0000003d;
+    border-right: solid 1px #0000003d;
+
+    background-color: var(--bg);
   }
 
-  .shield-container {
-    margin-top: auto;
-    align-self: center;
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1ch;
+    padding: var(--spacing-sm);
+
+    background-color: var(--header-bg);
+    color: var(--on-header);
+
+    .title {
+      font-size: var(--font-size-md);
+    }
+
+    .meta {
+      font-size: var(--font-size-sm);
+    }
+  }
+
+  fieldset {
+    padding: var(--spacing-sm);
+    margin: 0 var(--spacing-md);
+  }
+
+  section.vitals {
   }
 </style>

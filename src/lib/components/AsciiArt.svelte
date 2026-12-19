@@ -12,4 +12,4 @@
   const parsedArt = $derived(parseAsciiArt(artText));
 </script>
 
-<pre class="ascii-base ascii-art" role="img" aria-label={label}>{parsedArt.text}</pre>
+<pre class="ascii-art" role="img" aria-label={label}>{parsedArt.text}</pre>

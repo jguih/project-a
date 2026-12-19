@@ -2,13 +2,12 @@
   import AsciiArt from './AsciiArt.svelte';
 </script>
 
-<button class="shield">
+<button class="shield-btn">
   <AsciiArt artPath="./shield.txt" label="Central shield" />
 </button>
 
 <style>
-  .shield {
-    display: inline-grid;
-    place-items: center;
+  .shield-btn {
+    width: fit-content;
   }
 </style>
