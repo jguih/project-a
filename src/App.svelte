@@ -26,7 +26,9 @@
       </p>
     </fieldset>
   </section>
-  <Shield />
+  <div class="shield-frame">
+    <Shield />
+  </div>
 </main>
 
 <style>
@@ -71,5 +73,11 @@
     legend {
       background-color: var(--on-bg-border);
     }
+  }
+
+  .shield-frame {
+    display: block;
+    width: fit-content;
+    margin: var(--spacing-lg) auto;
   }
 </style>
