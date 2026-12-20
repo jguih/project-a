@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createRoundController } from './round';
+import { createGamePhaseController } from './phase';
 
 describe('RoundController', () => {
   it('transitions to combat state and is indempotent', () => {
     // Arrange
-    const round = createRoundController();
+    const round = createGamePhaseController();
 
     // Act
     round.beginCombat();
@@ -18,7 +18,7 @@ describe('RoundController', () => {
 
   it('transitions to upgrade state and is indempotent', () => {
     // Arrange
-    const round = createRoundController();
+    const round = createGamePhaseController();
 
     // Act
     round.beginUpgrade();
