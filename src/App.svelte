@@ -16,19 +16,14 @@
   </header>
   <section class="vitals">
     <fieldset>
-      <legend>Vitals</legend>
+      <legend>Stats</legend>
+      <p class="text-truncate">[$S] x250</p>
       <p class="text-truncate">
         [SH] {vitalsSnapshot.shield}/{vitalsSnapshot.maxShield} [{'█'.repeat(16)}]
       </p>
       <p class="text">
         [HP] {vitalsSnapshot.hp}/{vitalsSnapshot.maxHp} [{'█'.repeat(16)}]
       </p>
-    </fieldset>
-  </section>
-  <section class="currency">
-    <fieldset>
-      <legend>Currency</legend>
-      <p class="text-truncate">[$S] x250</p>
     </fieldset>
   </section>
   <Shield />
@@ -70,8 +65,11 @@
   fieldset {
     padding: var(--spacing-sm);
     margin: 0 var(--spacing-md);
-  }
 
-  section.vitals {
+    border: var(--border-width) solid var(--on-bg-border);
+
+    legend {
+      background-color: var(--on-bg-border);
+    }
   }
 </style>

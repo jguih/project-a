@@ -1,4 +1,3 @@
-// src/lib/ascii.ts
 export interface ParsedAsciiArt {
   text: string;
   width: number;
