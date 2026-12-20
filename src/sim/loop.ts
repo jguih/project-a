@@ -1,9 +1,8 @@
 import type {
   GameLoopController,
   GameLoopControllerParams,
-  GameLoopEvent,
-  GameLoopEventListener,
   GameLoopState,
+  GameLoopStateSnapshot,
 } from './loop.types';
 
 export function createGameLoopState(): GameLoopState {
@@ -15,61 +14,51 @@ export function createGameLoopState(): GameLoopState {
   };
 }
 
+export function getGameLoopStateSnapshot(state: GameLoopState): GameLoopStateSnapshot {
+  return Object.freeze({
+    dt: state.dt,
+    lastTimeMs: state.lastTimeMs,
+    running: state.running,
+  } as GameLoopStateSnapshot);
+}
+
 export function createGameLoopController({
   requestFrame,
   cancelFrame,
+  eventBus,
 }: GameLoopControllerParams): GameLoopController {
   const state = createGameLoopState();
-  let running = false;
-  const listeners = new Set<GameLoopEventListener>();
-
-  const emitEvent = (event: GameLoopEvent) => {
-    for (let { event: listenerEvent, handler } of listeners) {
-      if (listenerEvent !== event) continue;
-      if (!handler) continue;
-      handler(state);
-    }
-  };
-
-  const emitFrame = () => {
-    emitEvent('frame');
-  };
+  let hasTicked = false;
 
   const tick = (now: number) => {
-    if (!running) return;
+    if (!state.running) return;
 
-    state.dt = Math.min((now - state.lastTimeMs) / 1000, 0.1);
+    state.dt = hasTicked ? Math.min((now - state.lastTimeMs) / 1000, 0.1) : 0;
     state.lastTimeMs = now;
+    hasTicked = true;
 
-    emitFrame();
+    try {
+      eventBus.emit({ name: 'loop:tick', payload: getGameLoopStateSnapshot(state) });
+    } catch (err) {
+      console.error(err);
+    }
 
     state.frameId = requestFrame(tick);
   };
 
   return {
     start() {
-      if (running) return;
-      running = true;
-      state.lastTimeMs = performance.now();
+      if (state.running) return;
+      state.running = true;
+      hasTicked = false;
       state.frameId = requestFrame(tick);
     },
     stop() {
-      running = false;
+      state.running = false;
       if (state.frameId) {
         cancelFrame(state.frameId);
         state.frameId = null;
       }
-    },
-    register(event, handler) {
-      const newListener: GameLoopEventListener = {
-        event,
-        handler,
-      };
-      listeners.add(newListener);
-
-      return () => {
-        listeners.delete(newListener);
-      };
     },
   };
 }

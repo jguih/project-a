@@ -1,4 +1,6 @@
-// #region Loop State & Handlers
+import type { EventBus } from './orchestration/event-bus.types';
+
+// #region Loop State
 
 /**
  * Timing and frame metadata passed to game loop event handlers on each tick.
@@ -14,10 +16,11 @@ export interface GameLoopState {
   running: boolean;
 }
 
-/**
- * Callback invoked when a game loop event fires.
- */
-export type GenericHandler = (state: GameLoopState) => void;
+export interface GameLoopStateSnapshot extends Readonly<{
+  dt: number;
+  lastTimeMs: number;
+  running: boolean;
+}> {}
 
 // #endregion
 
@@ -31,47 +34,8 @@ export interface GameLoopControllerParams {
   requestFrame: (cb: (now: number) => void) => number;
   /** Custom animation frame canceller (defaults to `globalThis.cancelAnimationFrame`). */
   cancelFrame: (frameId: number) => void;
+  eventBus: EventBus;
 }
-
-// #endregion
-
-// #region Events & Listeners
-
-/**
- * Cleanup function returned when registering an event listener.
- */
-export type UnregisterListenerFn = () => void;
-
-/**
- * Map of supported game loop event names to their handler.
- */
-export type GameLoopEventMap = {
-  frame: GenericHandler;
-};
-
-export type GameLoopEvent = keyof GameLoopEventMap;
-
-/**
- * Handler type corresponding to a specific {@link GameLoopEvent}.
- */
-export type GameLoopEventHandler<E extends GameLoopEvent = GameLoopEvent> =
-  GameLoopEventMap[E];
-
-/**
- * Internal record pairing a loop event with a registered handler.
- */
-export type GameLoopEventListener = {
-  event: GameLoopEvent;
-  handler: GameLoopEventHandler;
-};
-
-/**
- * Registers a listener for a {@link GameLoopEvent} and returns a function to unregister it.
- */
-export type RegisterListenerFn = <E extends GameLoopEvent>(
-  event: E,
-  handler: GameLoopEventHandler<E>,
-) => UnregisterListenerFn;
 
 // #endregion
 
@@ -83,6 +47,4 @@ export interface GameLoopController {
   start: () => void;
   /** Stops the loop and cancels any pending animation frame. */
   stop: () => void;
-  /** Subscribes a handler to a loop event and returns an unregister callback. */
-  register: RegisterListenerFn;
 }

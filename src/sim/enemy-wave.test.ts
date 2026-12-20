@@ -71,7 +71,7 @@ describe('EnemyWaveController', () => {
     expect(nodes[2]?.data.has(wave3Group)).toBe(true);
   });
 
-  it.only('assigns unique node IDs across enqueued waves', () => {
+  it('assigns unique node IDs across enqueued waves', () => {
     // Arrange
     const controller = createEnemyWaveController();
 

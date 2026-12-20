@@ -1,15 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createTestFrameController } from '../lib/test/frame-controller';
 import { createGameLoopController } from './loop';
+import { createEventBus } from './orchestration/event-bus';
 
 const buildGameLoopController = () => {
   const frame = createTestFrameController();
+  const eventBus = createEventBus();
+
   const loop = createGameLoopController({
     requestFrame: frame.requestFrame,
     cancelFrame: frame.cancelFrame,
+    eventBus,
   });
 
-  return { frame, loop };
+  return { frame, loop, eventBus };
 };
 
 describe('GameLoopController', () => {
@@ -77,22 +81,22 @@ describe('GameLoopController', () => {
 
   it('calls tick on stepFrame and emits frame events', () => {
     // Arrange
-    const { loop, frame } = buildGameLoopController();
-    const onFrame = vi.fn();
+    const { loop, frame, eventBus } = buildGameLoopController();
+    const onTick = vi.fn();
 
     // Act
-    loop.register('frame', onFrame);
+    eventBus.on('loop:tick', onTick);
     loop.start();
 
     // Assert
     expect(frame.pendingCount()).toBe(1);
-    expect(onFrame).not.toHaveBeenCalled();
+    expect(onTick).not.toHaveBeenCalled();
 
     frame.stepFrame(1000);
-    expect(onFrame).toHaveBeenCalledTimes(1);
+    expect(onTick).toHaveBeenCalledTimes(1);
 
     frame.stepFrame(1016);
-    expect(onFrame).toHaveBeenCalledTimes(2);
+    expect(onTick).toHaveBeenCalledTimes(2);
 
     loop.stop();
     expect(frame.cancelFrame).toHaveBeenCalled();

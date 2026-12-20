@@ -7,7 +7,7 @@
   let vitalsSnapshot = $state(vitals.getSnapshot());
 
   function beginCombat() {
-    vitals.applyIncomingDamage({ amount: 20 });
+    vitals.applyIncomingDamage(20);
     vitalsSnapshot = vitals.getSnapshot();
   }
 </script>
