@@ -9,5 +9,10 @@
 <style>
   .shield-btn {
     width: fit-content;
+
+    &:hover {
+      font-weight: bold;
+      color: var(--shield-hover);
+    }
   }
 </style>
