@@ -1,12 +1,15 @@
 <script lang="ts">
   import Shield from './lib/components/Shield.svelte';
-  import { createGameLoopController } from './sim/loop';
   import { createVitalsController } from './sim/vitals';
 
   const vitals = createVitalsController();
-  const loop = createGameLoopController();
 
   let vitalsSnapshot = $state(vitals.getSnapshot());
+
+  function beginCombat() {
+    vitals.applyIncomingDamage({ amount: 20 });
+    vitalsSnapshot = vitals.getSnapshot();
+  }
 </script>
 
 <main>
@@ -25,6 +28,10 @@
         [HP] {vitalsSnapshot.hp}/{vitalsSnapshot.maxHp} [{'█'.repeat(16)}]
       </p>
     </fieldset>
+  </section>
+  <section>
+    <button onclick={() => beginCombat()}>[BEGIN]</button>
+    <button>[RESET]</button>
   </section>
   <div class="shield-frame">
     <Shield />
