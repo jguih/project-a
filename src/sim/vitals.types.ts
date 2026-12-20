@@ -114,6 +114,8 @@ export interface VitalsController {
   recoverShield: (amount: number) => void;
   /** Returns a point-in-time snapshot of shield and HP values. */
   getSnapshot: () => VitalsSnapshot;
+  /** Resets current state to default values */
+  reset: () => void;
 }
 
 // #endregion Vitals
