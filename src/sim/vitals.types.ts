@@ -1,15 +1,5 @@
 // #region Shared Modifiers
 
-/**
- * Base argument shape for operations that mutate a {@link VitalsState} pool by a numeric amount.
- */
-type ModifierFnArgs = {
-  /** Target vitals state being modified. */
-  state: VitalsState;
-  /** Delta amount to apply. */
-  amount: number;
-};
-
 // #endregion Shared Modifiers
 
 // #region Shield
@@ -38,11 +28,6 @@ export type InitShieldStateArgs = {
   maxValue?: number | null;
 };
 
-/**
- * Arguments for recovering shield points on a {@link VitalsState}.
- */
-export type RecoverShieldFnArgs = ModifierFnArgs;
-
 // #endregion Shield
 
 // #region HP
@@ -70,11 +55,6 @@ export type InitHpStateArgs = {
   /** Starting maximum HP value. */
   maxValue?: number | null;
 };
-
-/**
- * Arguments for healing HP on a {@link VitalsState}.
- */
-export type HealHpFnArgs = ModifierFnArgs;
 
 // #endregion HP
 
@@ -115,19 +95,6 @@ export interface VitalsSnapshot extends Readonly<{
 }> {}
 
 /**
- * Arguments for reading a {@link VitalsSnapshot} from a {@link VitalsState}.
- */
-export type GetVitalsSnapshotFnArgs = {
-  /** Source vitals state to snapshot. */
-  state: VitalsState;
-};
-
-/**
- * Arguments for applying incoming damage against a {@link VitalsState}.
- */
-export type ApplyIncomingDamageFnArgs = ModifierFnArgs;
-
-/**
  * Configuration options for creating a {@link VitalsController}.
  */
 export type CreateVitalsControllerParams = {
@@ -140,11 +107,11 @@ export type CreateVitalsControllerParams = {
  */
 export interface VitalsController {
   /** Applies incoming damage (shield first, then HP overflow). */
-  applyIncomingDamage: (args: Omit<ApplyIncomingDamageFnArgs, 'state'>) => void;
+  applyIncomingDamage: (amount: number) => void;
   /** Restores HP up to `maxValue`. */
-  heal: (args: Omit<HealHpFnArgs, 'state'>) => void;
+  heal: (amount: number) => void;
   /** Restores shield up to `maxValue`. */
-  recoverShield: (args: Omit<RecoverShieldFnArgs, 'state'>) => void;
+  recoverShield: (amount: number) => void;
   /** Returns a point-in-time snapshot of shield and HP values. */
   getSnapshot: () => VitalsSnapshot;
 }

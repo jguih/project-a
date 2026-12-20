@@ -1,13 +1,9 @@
 import {
-  type ApplyIncomingDamageFnArgs,
   type CreateVitalsControllerParams,
-  type GetVitalsSnapshotFnArgs,
-  type HealHpFnArgs,
   type HpState,
   type InitHpStateArgs,
   type InitShieldStateArgs,
   type InitVitalsState,
-  type RecoverShieldFnArgs,
   type ShieldState,
   type VitalsController,
   type VitalsSnapshot,
@@ -75,10 +71,7 @@ export function createVitalsState(overrides: InitVitalsState = {}): VitalsState 
   };
 }
 
-export function applyIncomingDamage({
-  state,
-  amount,
-}: ApplyIncomingDamageFnArgs): void {
+export function applyIncomingDamage(state: VitalsState, amount: number): void {
   if (state.hp.value <= 0 || amount <= 0) return;
 
   const overflow = Math.max(0, amount - state.shield.value);
@@ -89,15 +82,15 @@ export function applyIncomingDamage({
   }
 }
 
-export function healHp({ state, amount }: HealHpFnArgs): void {
+export function healHp(state: VitalsState, amount: number): void {
   state.hp.add(amount);
 }
 
-export function recoverShield({ state, amount }: RecoverShieldFnArgs): void {
+export function recoverShield(state: VitalsState, amount: number): void {
   state.shield.add(amount);
 }
 
-export function getVitalsSnapshot({ state }: GetVitalsSnapshotFnArgs): VitalsSnapshot {
+export function getVitalsSnapshot(state: VitalsState): VitalsSnapshot {
   return Object.freeze({
     shield: state.shield.value,
     maxShield: state.shield.maxValue,
@@ -112,9 +105,9 @@ export function createVitalsController(
   const state = createVitalsState({ ...params.initialState });
 
   return {
-    applyIncomingDamage: (damageArgs) => applyIncomingDamage({ ...damageArgs, state }),
-    heal: (healArgs) => healHp({ ...healArgs, state }),
-    recoverShield: (recoverArgs) => recoverShield({ ...recoverArgs, state }),
-    getSnapshot: () => getVitalsSnapshot({ state }),
+    applyIncomingDamage: (amount) => applyIncomingDamage(state, amount),
+    heal: (amount) => healHp(state, amount),
+    recoverShield: (amount) => recoverShield(state, amount),
+    getSnapshot: () => getVitalsSnapshot(state),
   };
 }

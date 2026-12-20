@@ -18,7 +18,7 @@ describe('VitalsController', () => {
     });
 
     // Act
-    vitals.applyIncomingDamage({ amount: 65 });
+    vitals.applyIncomingDamage(65);
 
     // Assert
     const snapshot = vitals.getSnapshot();
@@ -46,7 +46,7 @@ describe('VitalsController', () => {
 
       // Act
       const beforeSnapshot = vitals.getSnapshot();
-      vitals.applyIncomingDamage({ amount });
+      vitals.applyIncomingDamage(amount);
       const afterSnapshot = vitals.getSnapshot();
 
       // Assert
@@ -66,7 +66,7 @@ describe('VitalsController', () => {
     });
 
     // Act
-    vitals.heal({ amount: 50 });
+    vitals.heal(50);
 
     // Assert
     expect(vitals.getSnapshot().hp).toBe(100);
@@ -86,7 +86,7 @@ describe('VitalsController', () => {
       });
 
       // Act
-      vitals.heal({ amount });
+      vitals.heal(amount);
 
       // Assert
       expect(vitals.getSnapshot().hp).toBe(60);
@@ -105,7 +105,7 @@ describe('VitalsController', () => {
     });
 
     // Act
-    vitals.recoverShield({ amount: 50 });
+    vitals.recoverShield(50);
 
     // Assert
     expect(vitals.getSnapshot().shield).toBe(100);
@@ -125,7 +125,7 @@ describe('VitalsController', () => {
       });
 
       // Act
-      vitals.recoverShield({ amount });
+      vitals.recoverShield(amount);
 
       // Assert
       expect(vitals.getSnapshot().shield).toBe(60);
