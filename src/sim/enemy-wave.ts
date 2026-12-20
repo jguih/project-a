@@ -15,14 +15,18 @@ export function createEnemyWaveState(): EnemyWaveState {
 
 export function buildEnemyWave(state: EnemyWaveState): EnemyWaveBuilder {
   const newWave: EnemyWave = new Set();
+  let enqueued = false;
 
   const builder: EnemyWaveBuilder = {
     group(newGroup) {
-      newWave.add(newGroup);
+      if (!enqueued) newWave.add(newGroup);
       return builder;
     },
     enqueue() {
-      if (newWave.size > 0) state.queue.enqueue(newWave);
+      if (newWave.size > 0 && !enqueued) {
+        state.queue.enqueue(newWave);
+        enqueued = true;
+      }
     },
   };
 
@@ -39,7 +43,7 @@ export function getEnemyWaveStateSnapshot(
 
 export function createEnemyWaveController(): EnemyWaveController {
   const state = createEnemyWaveState();
-  
+
   return {
     buildEnemyWave: () => buildEnemyWave(state),
     getEnemyWaveStateSnapshot: () => getEnemyWaveStateSnapshot(state),
