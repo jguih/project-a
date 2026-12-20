@@ -2,6 +2,7 @@ import type { EnemyWaveController } from '../enemy-wave.types';
 import type { GameLoopController } from '../loop.types';
 import type { GamePhaseController } from '../phase.types';
 import type { VitalsController } from '../vitals.types';
+import type { ZoneId } from '../zone-region.meta';
 
 export type GameControllerParams = {
   vitalsController: VitalsController;
@@ -9,3 +10,7 @@ export type GameControllerParams = {
   enemyWaveController: EnemyWaveController;
   gamePhaseController: GamePhaseController;
 };
+
+export interface GameController {
+  prepareCombat(zoneId: ZoneId): void;
+}

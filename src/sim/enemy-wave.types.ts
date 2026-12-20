@@ -29,7 +29,7 @@ export type EnemyGroup = {
 /**
  * Collection of distinct {@link EnemyGroup} entries that spawn together as one wave.
  */
-export type EnemyWave = Set<EnemyGroup>;
+export type EnemyWave = Array<EnemyGroup>;
 
 /**
  * FIFO queue of pending {@link EnemyWave} batches awaiting dispatch.

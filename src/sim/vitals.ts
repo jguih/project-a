@@ -102,12 +102,15 @@ export function getVitalsSnapshot(state: VitalsState): VitalsSnapshot {
 export function createVitalsController(
   params: CreateVitalsControllerParams = {},
 ): VitalsController {
-  const state = createVitalsState({ ...params.initialState });
+  let state = createVitalsState({ ...params.initialState });
 
   return {
     applyIncomingDamage: (amount) => applyIncomingDamage(state, amount),
     heal: (amount) => healHp(state, amount),
     recoverShield: (amount) => recoverShield(state, amount),
     getSnapshot: () => getVitalsSnapshot(state),
+    reset() {
+      state = createVitalsState({ ...params.initialState });
+    },
   };
 }

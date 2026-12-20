@@ -1,14 +1,11 @@
 <script lang="ts">
   import Shield from './lib/components/Shield.svelte';
-  import { createVitalsController } from './sim/vitals';
+  import { composeGameController } from './sim/orchestration/game-controller.composer';
 
-  const vitals = createVitalsController();
+  const gameController = composeGameController();
 
-  let vitalsSnapshot = $state(vitals.getSnapshot());
-
-  function beginCombat() {
-    vitals.applyIncomingDamage(20);
-    vitalsSnapshot = vitals.getSnapshot();
+  function prepareCombat() {
+    gameController.prepareCombat('zone1');
   }
 </script>
 
@@ -22,15 +19,15 @@
       <legend>Stats</legend>
       <p class="text-truncate">[$S] x250</p>
       <p class="text-truncate">
-        [SH] {vitalsSnapshot.shield}/{vitalsSnapshot.maxShield} [{'█'.repeat(16)}]
+        [SH] 100/100 [{'█'.repeat(16)}]
       </p>
       <p class="text">
-        [HP] {vitalsSnapshot.hp}/{vitalsSnapshot.maxHp} [{'█'.repeat(16)}]
+        [HP] 100/100 [{'█'.repeat(16)}]
       </p>
     </fieldset>
   </section>
   <section>
-    <button onclick={() => beginCombat()}>[BEGIN]</button>
+    <button onclick={() => prepareCombat()}>[BEGIN]</button>
     <button>[RESET]</button>
   </section>
   <div class="shield-frame">
