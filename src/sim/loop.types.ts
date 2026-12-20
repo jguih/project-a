@@ -1,37 +1,39 @@
-// #region Loop Context & Handlers
+// #region Loop State & Handlers
 
 /**
  * Timing and frame metadata passed to game loop event handlers on each tick.
  */
-export interface GameLoopContext {
-  /** Clamped elapsed time since the previous frame, in seconds. */
+export interface GameLoopState {
+  /** Clamped elapsed time since the previous frame, in **seconds**. */
   dt: number;
   /** Timestamp (in milliseconds) of the previous frame. */
-  lastTime: number;
+  lastTimeMs: number;
   /** Active animation frame handle, or `null` when no frame is scheduled. */
   frameId: number | null;
+  /** When `true`, the game loop is active and running. */
+  running: boolean;
 }
 
 /**
  * Callback invoked when a game loop event fires.
  */
-export type GenericHandler = (context: GameLoopContext) => void;
+export type GenericHandler = (state: GameLoopState) => void;
 
-// #endregion Loop Context & Handlers
+// #endregion
 
 // #region Frame Scheduling
 
 /**
- * Optional configuration for creating a {@link GameLoopController}.
+ * Optional configuration for {@link GameLoopController}.
  */
 export interface GameLoopControllerParams {
   /** Custom animation frame requester (defaults to `globalThis.requestAnimationFrame`). */
-  requestFrame?: (cb: (now: number) => void) => number;
+  requestFrame: (cb: (now: number) => void) => number;
   /** Custom animation frame canceller (defaults to `globalThis.cancelAnimationFrame`). */
-  cancelFrame?: (frameId: number) => void;
+  cancelFrame: (frameId: number) => void;
 }
 
-// #endregion Frame Scheduling
+// #endregion
 
 // #region Events & Listeners
 
@@ -71,7 +73,7 @@ export type RegisterListenerFn = <E extends GameLoopEvent>(
   handler: GameLoopEventHandler<E>,
 ) => UnregisterListenerFn;
 
-// #endregion Events & Listeners
+// #endregion
 
 /**
  * Public interface for controlling the game loop lifecycle and subscribing to frame events.

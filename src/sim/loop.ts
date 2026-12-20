@@ -1,60 +1,63 @@
 import type {
-  GameLoopContext,
   GameLoopController,
   GameLoopControllerParams,
   GameLoopEvent,
   GameLoopEventListener,
+  GameLoopState,
 } from './loop.types';
 
-export function createGameLoopController(
-  params: GameLoopControllerParams = {
-    requestFrame: requestAnimationFrame,
-    cancelFrame: cancelAnimationFrame,
-  },
-): GameLoopController {
-  const requestFrame = params.requestFrame ?? requestAnimationFrame;
-  const cancelFrame = params.cancelFrame ?? cancelAnimationFrame;
+export function createGameLoopState(): GameLoopState {
+  return {
+    dt: 0,
+    frameId: null,
+    lastTimeMs: 0,
+    running: false,
+  };
+}
 
-  let lastTime = 0;
-  let frameId: number | null = null;
+export function createGameLoopController({
+  requestFrame,
+  cancelFrame,
+}: GameLoopControllerParams): GameLoopController {
+  const state = createGameLoopState();
   let running = false;
   const listeners = new Set<GameLoopEventListener>();
 
-  const emitEvent = (ctx: GameLoopContext, event: GameLoopEvent) => {
+  const emitEvent = (event: GameLoopEvent) => {
     for (let { event: listenerEvent, handler } of listeners) {
       if (listenerEvent !== event) continue;
       if (!handler) continue;
-      handler(ctx);
+      handler(state);
     }
   };
 
-  const emitFrame = (ctx: GameLoopContext) => {
-    emitEvent(ctx, 'frame');
+  const emitFrame = () => {
+    emitEvent('frame');
   };
 
   const tick = (now: number) => {
     if (!running) return;
 
-    const dt = Math.min((now - lastTime) / 1000, 0.1);
-    lastTime = now;
+    state.dt = Math.min((now - state.lastTimeMs) / 1000, 0.1);
+    state.lastTimeMs = now;
 
-    emitFrame({ dt, lastTime, frameId });
+    emitFrame();
 
-    frameId = requestFrame(tick);
+    state.frameId = requestFrame(tick);
   };
 
   return {
     start() {
       if (running) return;
       running = true;
-      lastTime = performance.now();
-      frameId = requestFrame(tick);
+      state.lastTimeMs = performance.now();
+      state.frameId = requestFrame(tick);
     },
     stop() {
       running = false;
-      if (frameId) {
-        cancelFrame(frameId);
-        frameId = null;
+      if (state.frameId) {
+        cancelFrame(state.frameId);
+        state.frameId = null;
       }
     },
     register(event, handler) {
