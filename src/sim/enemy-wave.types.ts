@@ -21,25 +21,29 @@ export type EnemyGroup = {
 };
 
 export type EnemyWave = Set<EnemyGroup>;
-
 export type EnemyWaveQueue = Queue<EnemyWave>;
-
 export type EnemyWaveQueueSnapshot = QueueSnapshot<EnemyWave>;
 
 // #endregion
 
-type AppendEnemyGroupArgs = EnemyGroup;
+export type EnemyWaveState = {
+  queue: EnemyWaveQueue;
+};
 
-type EnemyWaveBuilderWithEnqueue = {
-  add: (args: AppendEnemyGroupArgs) => EnemyWaveBuilderWithEnqueue;
+export type EnemyWaveStateSnapshot = Readonly<{
+  queue: EnemyWaveQueueSnapshot;
+}>;
+
+// #region: Enemy wave builder
+
+export type EnemyWaveBuilder = {
+  group: (args: EnemyGroup) => EnemyWaveBuilder;
   enqueue: () => void;
 };
 
-type EnemyWaveBuilder = {
-  add: (args: AppendEnemyGroupArgs) => EnemyWaveBuilderWithEnqueue;
-};
+// #endregion
 
-export interface EnemyController {
+export interface EnemyWaveController {
   buildEnemyWave: () => EnemyWaveBuilder;
-  getEnemyWaveQueueSnapshot: () => EnemyWaveQueueSnapshot;
+  getEnemyWaveStateSnapshot: () => EnemyWaveStateSnapshot;
 }
