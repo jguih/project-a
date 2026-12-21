@@ -40,14 +40,14 @@ export function composeGameSession({
   const gameLoopController = createGameLoopController({
     requestFrame,
     cancelFrame,
-    onTick: (dt) => {
+    onTick: (dtMs) => {
       if (!gamePhaseController.isCombatActive()) return;
 
       // 1. TODO: Compute enemy damage
-      const incomingDamage = 0;
+      const { incomingDamage } = enemyWaveController.step(dtMs);
 
       // 2. Apply incoming damage
-      vitalsController.applyIncomingDamage(incomingDamage);
+      // vitalsController.applyIncomingDamage(incomingDamage);
 
       // 3. TODO: Call GamePhaseController to evaluate if any state transition is necessary
       // GamePhaseController isn't aware of any other controller and it shouldn't!

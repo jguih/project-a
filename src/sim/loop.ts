@@ -44,8 +44,6 @@ export function createGameLoopController({
 
     hasTicked = true;
 
-    console.log(state.dtMs, state.lastTimeMs);
-
     state.frameId = requestFrame(tick);
   };
 

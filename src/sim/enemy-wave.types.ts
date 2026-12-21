@@ -12,8 +12,14 @@ export interface Enemy {
   baseHp: number;
   /** Damage dealt per attack before modifiers or resistances. */
   baseDamage: number;
-  /** Interval between attacks in milliseconds, controlling DPS pacing. */
+  /** Interval between attacks in milliseconds. */
   attackFrequencyMs: number;
+  /**
+   * Accumulated time in milliseconds since this enemy's last attack.
+   *
+   * @default 0
+   */
+  attackTimerMs: number;
 }
 
 /**
@@ -49,14 +55,16 @@ export type EnemyWaveQueueSnapshot = QueueSnapshot<EnemyWave>;
 export type EnemyWaveState = {
   /** Ordered waves remaining to be spawned. */
   queue: EnemyWaveQueue;
+  /** Current wave during active combat */
+  currentWave: EnemyWave | null;
 };
 
 /**
  * Read-only snapshot of {@link EnemyWaveState} for rendering, telemetry, or tests.
  */
 export type EnemyWaveStateSnapshot = Readonly<{
-  /** Snapshot of the queued waves at the time the state was read. */
   queue: EnemyWaveQueueSnapshot;
+  currentWave: EnemyWave | null;
 }>;
 
 // #region: Enemy wave builder
@@ -81,6 +89,10 @@ export type WaveDraft = { status: 'draft'; wave: EnemyWave } | { status: 'enqueu
 
 // #endregion
 
+export type EnemyWaveStepResult = Readonly<{
+  incomingDamage: number;
+}>;
+
 /**
  * Orchestrator boundary for authoring and inspecting enemy waves.
  */
@@ -91,4 +103,8 @@ export interface EnemyWaveController {
   getEnemyWaveStateSnapshot: () => EnemyWaveStateSnapshot;
   /** Returns total number of enemies left in queue. */
   getRemainingEnemiesCount: () => number;
+  /**
+   * For current tick, computes incoming damage and enemy state
+   */
+  step: (dtMs: number) => EnemyWaveStepResult;
 }

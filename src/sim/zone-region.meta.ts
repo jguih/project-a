@@ -13,7 +13,7 @@ export const ZONE = {
   zone1: {
     regionId: 'region1',
     enemies: [
-      { amount: 10, enemy: ENEMY.ZMB },
+      { amount: 20, enemy: ENEMY.ZMB },
       [
         { amount: 10, enemy: ENEMY.ZMB },
         { amount: 5, enemy: ENEMY.SKL },
