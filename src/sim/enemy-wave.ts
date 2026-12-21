@@ -48,7 +48,9 @@ function getRemainingEnemiesCount(state: EnemyWaveState) {
   let enemiesLeft = 0;
 
   for (const node of queue.nodes) {
-    enemiesLeft += node.data.length;
+    for (const group of node.data) {
+      enemiesLeft += group.activeAmount;
+    }
   }
 
   return enemiesLeft;
@@ -79,6 +81,7 @@ function step(state: EnemyWaveState, dtMs: number): EnemyWaveStepResult {
   }
 
   if (!hasAliveEnemies) {
+    // TODO: Transfer current wave to another queue for results later
     state.currentWave = null;
   }
 

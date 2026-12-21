@@ -49,8 +49,8 @@ export function composeGameSession({
       // 2. Apply incoming damage
       vitalsController.applyIncomingDamage(incomingDamage);
 
-      // 3. TODO: Call GamePhaseController to evaluate if any state transition is necessary
-      // GamePhaseController isn't aware of any other controller and it shouldn't!
+      // 3. TODO: calculate thorns damage done to enemies per individual group
+
       gamePhaseController.evaluateStateTransition({
         isPlayerAlive: vitalsController.isAlive(),
         enemiesLeftInQueue: enemyWaveController.getRemainingEnemiesCount(),
