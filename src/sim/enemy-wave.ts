@@ -7,13 +7,13 @@ import type {
   WaveDraft,
 } from './enemy-wave.types';
 
-export function createEnemyWaveState(): EnemyWaveState {
+function createEnemyWaveState(): EnemyWaveState {
   return {
     queue: buildQueue(),
   };
 }
 
-export function buildEnemyWave(state: EnemyWaveState): EnemyWaveBuilder {
+function buildEnemyWave(state: EnemyWaveState): EnemyWaveBuilder {
   let draft: WaveDraft = {
     wave: [],
     status: 'draft',
@@ -35,12 +35,21 @@ export function buildEnemyWave(state: EnemyWaveState): EnemyWaveBuilder {
   return builder;
 }
 
-export function getEnemyWaveStateSnapshot(
-  state: EnemyWaveState,
-): EnemyWaveStateSnapshot {
+function getEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnapshot {
   return Object.freeze({
     queue: state.queue.getSnapshot(),
   } as EnemyWaveStateSnapshot);
+}
+
+function getRemainingEnemiesCount(state: EnemyWaveState) {
+  const queue = state.queue.getSnapshot();
+  let enemiesLeft = 0;
+
+  for (const node of queue.nodes) {
+    enemiesLeft += node.data.length;
+  }
+
+  return enemiesLeft;
 }
 
 export function createEnemyWaveController(): EnemyWaveController {
@@ -49,5 +58,6 @@ export function createEnemyWaveController(): EnemyWaveController {
   return {
     buildEnemyWave: () => buildEnemyWave(state),
     getEnemyWaveStateSnapshot: () => getEnemyWaveStateSnapshot(state),
+    getRemainingEnemiesCount: () => getRemainingEnemiesCount(state),
   };
 }

@@ -9,6 +9,7 @@
 
   function prepareCombat() {
     gameController.prepareCombat('zone1');
+    gameController.beginCombat();
   }
 </script>
 

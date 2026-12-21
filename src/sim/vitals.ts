@@ -71,6 +71,11 @@ export function createVitalsState(overrides: InitVitalsState = {}): VitalsState 
   };
 }
 
+function resetVitalsState(state: VitalsState) {
+  state.shield = createShieldState();
+  state.hp = createHpState();
+}
+
 export function applyIncomingDamage(state: VitalsState, amount: number): void {
   if (state.hp.value <= 0 || amount <= 0) return;
 
@@ -102,15 +107,14 @@ export function getVitalsSnapshot(state: VitalsState): VitalsStateSnapshot {
 export function createVitalsController(
   params: CreateVitalsControllerParams = {},
 ): VitalsController {
-  let state = createVitalsState({ ...params.initialState });
+  const state = createVitalsState({ ...params.initialState });
 
   return {
     applyIncomingDamage: (amount) => applyIncomingDamage(state, amount),
     heal: (amount) => healHp(state, amount),
     recoverShield: (amount) => recoverShield(state, amount),
     getVitalsStateSnapshot: () => getVitalsSnapshot(state),
-    reset() {
-      state = createVitalsState({ ...params.initialState });
-    },
+    reset: () => resetVitalsState(state),
+    isAlive: () => state.hp.value > 0,
   };
 }

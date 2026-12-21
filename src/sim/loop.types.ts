@@ -4,8 +4,8 @@
  * Timing and frame metadata passed to game loop event handlers on each tick.
  */
 export interface GameLoopState {
-  /** Clamped elapsed time since the previous frame, in **seconds**. */
-  dt: number;
+  /** Clamped elapsed time since the previous frame, in (in milliseconds). */
+  dtMs: number;
   /** Timestamp (in milliseconds) of the previous frame. */
   lastTimeMs: number;
   /** Active animation frame handle, or `null` when no frame is scheduled. */

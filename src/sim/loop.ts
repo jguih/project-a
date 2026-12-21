@@ -7,7 +7,7 @@ import type {
 
 export function createGameLoopState(): GameLoopState {
   return {
-    dt: 0,
+    dtMs: 0,
     frameId: null,
     lastTimeMs: 0,
     running: false,
@@ -16,7 +16,7 @@ export function createGameLoopState(): GameLoopState {
 
 export function getGameLoopStateSnapshot(state: GameLoopState): GameLoopStateSnapshot {
   return Object.freeze({
-    dt: state.dt,
+    dt: state.dtMs,
     lastTimeMs: state.lastTimeMs,
     running: state.running,
   } as GameLoopStateSnapshot);
@@ -33,15 +33,18 @@ export function createGameLoopController({
   const tick = (now: number) => {
     if (!state.running) return;
 
-    state.dt = hasTicked ? Math.min((now - state.lastTimeMs) / 1000, 0.1) : 0;
+    state.dtMs = hasTicked ? now - state.lastTimeMs : 0;
     state.lastTimeMs = now;
-    hasTicked = true;
 
     try {
-      onTick?.(state.dt);
+      if (state.dtMs > 0) onTick?.(state.dtMs);
     } catch (err) {
       console.error(err);
     }
+
+    hasTicked = true;
+
+    console.log(state.dtMs, state.lastTimeMs);
 
     state.frameId = requestFrame(tick);
   };

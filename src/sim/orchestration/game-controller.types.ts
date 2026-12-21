@@ -14,4 +14,5 @@ export type GameControllerParams = {
 
 export interface GameController {
   prepareCombat(zoneId: ZoneId): void;
+  beginCombat(): void;
 }
