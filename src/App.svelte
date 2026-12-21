@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Shield from './lib/components/Shield.svelte';
+  import ShieldAquired from './lib/components/ShieldAquired.svelte';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
   import type { GameStateSnapshot } from './sim/orchestration/game-session-composer.types';
 
@@ -22,7 +22,8 @@
 </script>
 
 <main>
-  <header>
+  <ShieldAquired />
+  <!-- <header>
     <span class="text-truncate title">PROJECT A</span>
     <span class="text-truncate meta">Last Run 18.4s</span>
   </header>
@@ -44,13 +45,13 @@
   </section>
   <div class="shield-frame">
     <Shield />
-  </div>
+  </div> -->
 </main>
 
 <style>
   main {
     width: var(--content-width);
-    min-height: 100dvh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     gap: 1ch;
