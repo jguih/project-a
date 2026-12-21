@@ -41,8 +41,7 @@ export function composeGameSession({
     requestFrame,
     cancelFrame,
     onTick: (dt) => {
-      // TODO: check if combat is active
-      // if (!gamePhaseController.isCombatActive()) return;
+      if (!gamePhaseController.isCombatActive()) return;
 
       // 1. TODO: Compute enemy damage
       const incomingDamage = 0;
@@ -52,6 +51,10 @@ export function composeGameSession({
 
       // 3. TODO: Call GamePhaseController to evaluate if any state transition is necessary
       // GamePhaseController isn't aware of any other controller and it shouldn't!
+      gamePhaseController.evaluateStateTransition({
+        isPlayerAlive: vitalsController.isAlive(),
+        enemiesLeftInQueue: enemyWaveController.getRemainingEnemiesCount(),
+      });
 
       publish(buildGameSnapshot());
     },

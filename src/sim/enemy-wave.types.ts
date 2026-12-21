@@ -89,4 +89,6 @@ export interface EnemyWaveController {
   buildEnemyWave: () => EnemyWaveBuilder;
   /** Returns an immutable {@link EnemyWaveStateSnapshot} of the current wave state. */
   getEnemyWaveStateSnapshot: () => EnemyWaveStateSnapshot;
+  /** Returns total number of enemies left in queue. */
+  getRemainingEnemiesCount: () => number;
 }

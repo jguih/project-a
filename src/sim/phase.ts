@@ -1,4 +1,5 @@
 import type {
+  EvaluateStateTransitionArgs,
   GamePhaseController,
   GamePhaseState,
   GamePhaseStateSnapshot,
@@ -14,47 +15,54 @@ export function createGamePhaseState(
   };
 }
 
-export function getGamePhaseStateSnapshot(
-  state: GamePhaseState,
-): GamePhaseStateSnapshot {
+function getGamePhaseStateSnapshot(state: GamePhaseState): GamePhaseStateSnapshot {
   return Object.freeze({
     phase: state.phase,
     combatPhase: state.combatPhase,
   } as GamePhaseStateSnapshot);
 }
 
-export class InvalidGamePhaseTransitionError extends Error {
+class InvalidGamePhaseTransitionError extends Error {
   constructor(message: string, ctx: object) {
     super(`${message}: "${JSON.stringify(ctx)}"`);
     this.name = 'InvalidGamePhaseTransitionError';
   }
 }
 
-export function prepareCombat(state: GamePhaseState): void {
-  const phase = 'in-combat';
-  const combatPhase = 'preparing';
-
-  state.phase = phase;
-  state.combatPhase = combatPhase;
+function prepareCombat(state: GamePhaseState): void {
+  state.phase = 'in-combat';
+  state.combatPhase = 'preparing';
 }
 
-export function beginCombat(state: GamePhaseState): void {
-  const combatPhase = 'running';
-
+function beginCombat(state: GamePhaseState): void {
   if (state.phase !== 'in-combat' || state.combatPhase !== 'preparing')
     throw new InvalidGamePhaseTransitionError('Can only begin combat after preparing', {
       ...state,
     });
 
-  state.combatPhase = combatPhase;
+  state.combatPhase = 'running';
 }
 
-export function beginUpgrade(state: GamePhaseState): void {
+function beginUpgrade(state: GamePhaseState): void {
   const phase = 'upgrade';
   const combatPhase = null;
 
   state.phase = phase;
   state.combatPhase = combatPhase;
+}
+
+function isCombatActive(state: GamePhaseState): boolean {
+  return state.phase === 'in-combat';
+}
+
+function evaluateStateTransition(
+  state: GamePhaseState,
+  { enemiesLeftInQueue, isPlayerAlive }: EvaluateStateTransitionArgs,
+): GamePhaseStateSnapshot {
+  if (!isPlayerAlive && enemiesLeftInQueue > 0)
+    // TODO: transition to defeat
+
+    return getGamePhaseStateSnapshot(state);
 }
 
 export function createGamePhaseController(): GamePhaseController {
@@ -65,5 +73,7 @@ export function createGamePhaseController(): GamePhaseController {
     prepareCombat: () => prepareCombat(state),
     beginCombat: () => beginCombat(state),
     beginUpgrade: () => beginUpgrade(state),
+    isCombatActive: () => isCombatActive(state),
+    evaluateStateTransition: (args) => evaluateStateTransition(state, args),
   };
 }

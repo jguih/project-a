@@ -114,8 +114,10 @@ export interface VitalsController {
   recoverShield: (amount: number) => void;
   /** Returns a point-in-time snapshot of shield and HP values. */
   getVitalsStateSnapshot: () => VitalsStateSnapshot;
-  /** Resets current state to default values */
+  /** Resets current state to default values. */
   reset: () => void;
+  /** Returns `true` is considered alive, `false` otherwise. */
+  isAlive: () => boolean;
 }
 
 // #endregion Vitals
