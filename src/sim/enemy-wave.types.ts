@@ -14,12 +14,6 @@ export interface Enemy {
   baseDamage: number;
   /** Interval between attacks in milliseconds. */
   attackFrequencyMs: number;
-  /**
-   * Accumulated time in milliseconds since this enemy's last attack.
-   *
-   * @default 0
-   */
-  attackTimerMs: number;
 }
 
 /**
@@ -27,9 +21,17 @@ export interface Enemy {
  */
 export type EnemyGroup = {
   /** Number of enemies to spawn for this group. */
-  amount: number;
+  amount: Readonly<number>;
   /** Enemy archetype to instantiate */
-  enemy: Enemy;
+  enemy: Readonly<Enemy>;
+  /**
+   * Accumulated time in milliseconds since this enemy group last attack.
+   *
+   * @default 0
+   */
+  attackTimerMs: number;
+  /** Number of enemies that are still present in this group. */
+  activeAmount: number;
 };
 
 /**

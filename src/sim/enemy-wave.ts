@@ -63,18 +63,23 @@ function step(state: EnemyWaveState, dtMs: number): EnemyWaveStepResult {
     return Object.freeze({ incomingDamage: 0 } as EnemyWaveStepResult);
 
   let incomingDamage = 0;
-
-  // TODO: consider amount of enemies when computing incoming damage (enemy.baseDamage * enemy.amount)
-  // TODO: move attackTimerMs to EnemyGroup instead (enemy is a template object shared across ao region/zones)
+  let hasAliveEnemies = false;
 
   for (const group of state.currentWave) {
-    const enemy = group.enemy;
-    enemy.attackTimerMs += dtMs;
+    if (group.activeAmount <= 0) continue;
 
-    while (enemy.attackTimerMs >= enemy.attackFrequencyMs) {
-      enemy.attackTimerMs -= enemy.attackFrequencyMs;
-      incomingDamage += enemy.baseDamage;
+    hasAliveEnemies = true;
+    const enemy = group.enemy;
+    group.attackTimerMs += dtMs;
+
+    while (group.attackTimerMs >= enemy.attackFrequencyMs) {
+      group.attackTimerMs -= enemy.attackFrequencyMs;
+      incomingDamage += enemy.baseDamage * group.activeAmount;
     }
+  }
+
+  if (!hasAliveEnemies) {
+    state.currentWave = null;
   }
 
   return Object.freeze({ incomingDamage } as EnemyWaveStepResult);

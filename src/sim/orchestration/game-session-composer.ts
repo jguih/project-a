@@ -6,31 +6,31 @@ import { createGameController } from './game-controller';
 import type {
   GameSession,
   GameSessionParams,
-  GameSnapshot,
-  GameSnapshotChangeListener,
+  GameStateSnapshot,
+  GameStateSnapshotChangeListener,
 } from './game-session-composer.types';
 
 export function composeGameSession({
   requestFrame,
   cancelFrame,
 }: GameSessionParams): GameSession {
-  const listeners = new Set<GameSnapshotChangeListener>();
+  const listeners = new Set<GameStateSnapshotChangeListener>();
 
   const vitalsController = createVitalsController();
   const enemyWaveController = createEnemyWaveController();
   const gamePhaseController = createGamePhaseController();
 
-  const buildGameSnapshot = (): GameSnapshot => {
+  const buildGameSnapshot = (): GameStateSnapshot => {
     return Object.freeze({
       vitals: vitalsController.getVitalsStateSnapshot(),
       enemyWave: enemyWaveController.getEnemyWaveStateSnapshot(),
       phase: gamePhaseController.getGamePhaseStateSnapshot(),
-    } as GameSnapshot);
+    } as GameStateSnapshot);
   };
 
-  let latestSnapshot: GameSnapshot = buildGameSnapshot();
+  let latestSnapshot: GameStateSnapshot = buildGameSnapshot();
 
-  const publish = (next: GameSnapshot) => {
+  const publish = (next: GameStateSnapshot) => {
     latestSnapshot = next;
     for (const listener of listeners) {
       listener(latestSnapshot);
@@ -47,7 +47,7 @@ export function composeGameSession({
       const { incomingDamage } = enemyWaveController.step(dtMs);
 
       // 2. Apply incoming damage
-      // vitalsController.applyIncomingDamage(incomingDamage);
+      vitalsController.applyIncomingDamage(incomingDamage);
 
       // 3. TODO: Call GamePhaseController to evaluate if any state transition is necessary
       // GamePhaseController isn't aware of any other controller and it shouldn't!
@@ -72,7 +72,7 @@ export function composeGameSession({
 
   return {
     gameController,
-    getGameSnapshot: () => latestSnapshot,
+    getGameStateSnapshot: () => latestSnapshot,
     subscribe: (listener) => {
       listeners.add(listener);
       listener(latestSnapshot);

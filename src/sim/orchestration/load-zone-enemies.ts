@@ -1,5 +1,5 @@
+import { ZONE, type ZoneId } from '../areas/zone';
 import type { EnemyWaveController } from '../enemy-wave.types';
-import { ZONE, type ZoneId } from '../zone-region.meta';
 
 type LoadZoneEnemiesFnArgs = {
   enemyWaveController: EnemyWaveController;

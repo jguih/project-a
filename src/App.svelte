@@ -1,16 +1,24 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Shield from './lib/components/Shield.svelte';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
+  import type { GameStateSnapshot } from './sim/orchestration/game-session-composer.types';
 
-  const { gameController } = composeGameSession({
+  const { gameController, getGameStateSnapshot, subscribe } = composeGameSession({
     requestFrame: requestAnimationFrame,
     cancelFrame: cancelAnimationFrame,
   });
+  let gameState: GameStateSnapshot = $state(getGameStateSnapshot());
 
   function prepareCombat() {
     gameController.prepareCombat('zone1');
     gameController.beginCombat();
   }
+
+  onMount(() => {
+    const unsub = subscribe((newState) => (gameState = newState));
+    return () => unsub();
+  });
 </script>
 
 <main>
@@ -23,10 +31,10 @@
       <legend>Stats</legend>
       <p class="text-truncate">[$S] x250</p>
       <p class="text-truncate">
-        [SH] 100/100 [{'█'.repeat(16)}]
+        [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield} [{'█'.repeat(16)}]
       </p>
       <p class="text">
-        [HP] 100/100 [{'█'.repeat(16)}]
+        [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp} [{'█'.repeat(16)}]
       </p>
     </fieldset>
   </section>

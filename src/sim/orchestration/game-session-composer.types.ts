@@ -4,18 +4,21 @@ import type { GamePhaseStateSnapshot } from '../phase.types';
 import type { VitalsStateSnapshot } from '../vitals.types';
 import type { GameController } from './game-controller.types';
 
-export type GameSnapshot = Readonly<{
+export type GameStateSnapshot = Readonly<{
   vitals: VitalsStateSnapshot;
   phase: GamePhaseStateSnapshot;
   enemyWave: EnemyWaveStateSnapshot;
 }>;
 
-export type GameSnapshotChangeListener = (snapshot: GameSnapshot) => void;
+export type GameStateSnapshotChangeListener = (snapshot: GameStateSnapshot) => void;
 
-export type GameSessionParams = Pick<GameLoopControllerParams, 'requestFrame' | 'cancelFrame'>
+export type GameSessionParams = Pick<
+  GameLoopControllerParams,
+  'requestFrame' | 'cancelFrame'
+>;
 
 export interface GameSession extends Readonly<{
   gameController: GameController;
-  getGameSnapshot(): GameSnapshot;
-  subscribe(listener: GameSnapshotChangeListener): () => void;
+  getGameStateSnapshot(): GameStateSnapshot;
+  subscribe(listener: GameStateSnapshotChangeListener): () => void;
 }> {}

@@ -13,7 +13,6 @@ export function createGameController({
       gamePhaseController.prepareCombat();
       vitalsController.reset();
       loadZoneEnemies(zoneId, { enemyWaveController });
-
       notifyGameStateChange();
     },
     beginCombat() {

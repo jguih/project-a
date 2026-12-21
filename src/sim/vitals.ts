@@ -12,11 +12,11 @@ import {
 
 //#region static system vitals params
 
-const DEFAULT_SHIELD_VALUE: number = 100;
-const DEFAULT_MAX_SHIELD_VALUE: number = 100;
+const DEFAULT_SHIELD_VALUE: number = 10000;
+const DEFAULT_MAX_SHIELD_VALUE: number = 10000;
 
-const DEFAULT_HP_VALUE: number = 100;
-const DEFAULT_MAX_HP_VALUE: number = 100;
+const DEFAULT_HP_VALUE: number = 5000;
+const DEFAULT_MAX_HP_VALUE: number = 5000;
 
 //#endregion
 
