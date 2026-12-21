@@ -1,22 +1,24 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestFrameController } from '../lib/test/frame-controller';
 import { createGameLoopController } from './loop';
-import { createEventBus } from './orchestration/event-bus';
 
 const buildGameLoopController = () => {
+  const onTick = vi.fn();
   const frame = createTestFrameController();
-  const eventBus = createEventBus();
-
   const loop = createGameLoopController({
     requestFrame: frame.requestFrame,
     cancelFrame: frame.cancelFrame,
-    eventBus,
+    onTick,
   });
 
-  return { frame, loop, eventBus };
+  return { frame, loop, onTick };
 };
 
 describe('GameLoopController', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
   it('starts the loop and schedules the first animation frame', () => {
     // Arrange
     const { loop, frame } = buildGameLoopController();
@@ -81,11 +83,9 @@ describe('GameLoopController', () => {
 
   it('calls tick on stepFrame and emits frame events', () => {
     // Arrange
-    const { loop, frame, eventBus } = buildGameLoopController();
-    const onTick = vi.fn();
+    const { loop, frame, onTick } = buildGameLoopController();
 
     // Act
-    eventBus.on('loop:tick', onTick);
     loop.start();
 
     // Assert

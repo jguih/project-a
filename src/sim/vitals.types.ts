@@ -83,7 +83,7 @@ export type InitVitalsState = {
 /**
  * Read-only numeric summary of current and maximum vitals for UI or external consumers.
  */
-export interface VitalsSnapshot extends Readonly<{
+export interface VitalsStateSnapshot extends Readonly<{
   /** Current shield value. */
   shield: number;
   /** Maximum shield value. */
@@ -113,7 +113,7 @@ export interface VitalsController {
   /** Restores shield up to `maxValue`. */
   recoverShield: (amount: number) => void;
   /** Returns a point-in-time snapshot of shield and HP values. */
-  getSnapshot: () => VitalsSnapshot;
+  getVitalsStateSnapshot: () => VitalsStateSnapshot;
   /** Resets current state to default values */
   reset: () => void;
 }

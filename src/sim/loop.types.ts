@@ -1,5 +1,3 @@
-import type { EventBus } from './orchestration/event-bus.types';
-
 // #region Loop State
 
 /**
@@ -34,7 +32,7 @@ export interface GameLoopControllerParams {
   requestFrame: (cb: (now: number) => void) => number;
   /** Custom animation frame canceller (defaults to `globalThis.cancelAnimationFrame`). */
   cancelFrame: (frameId: number) => void;
-  eventBus: EventBus;
+  onTick?: (dtMs: number) => void;
 }
 
 // #endregion

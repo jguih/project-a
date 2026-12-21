@@ -6,8 +6,8 @@ import {
   type InitVitalsState,
   type ShieldState,
   type VitalsController,
-  type VitalsSnapshot,
   type VitalsState,
+  type VitalsStateSnapshot,
 } from './vitals.types';
 
 //#region static system vitals params
@@ -90,7 +90,7 @@ export function recoverShield(state: VitalsState, amount: number): void {
   state.shield.add(amount);
 }
 
-export function getVitalsSnapshot(state: VitalsState): VitalsSnapshot {
+export function getVitalsSnapshot(state: VitalsState): VitalsStateSnapshot {
   return Object.freeze({
     shield: state.shield.value,
     maxShield: state.shield.maxValue,
@@ -108,7 +108,7 @@ export function createVitalsController(
     applyIncomingDamage: (amount) => applyIncomingDamage(state, amount),
     heal: (amount) => healHp(state, amount),
     recoverShield: (amount) => recoverShield(state, amount),
-    getSnapshot: () => getVitalsSnapshot(state),
+    getVitalsStateSnapshot: () => getVitalsSnapshot(state),
     reset() {
       state = createVitalsState({ ...params.initialState });
     },

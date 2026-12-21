@@ -10,7 +10,7 @@ describe('RoundController', () => {
     round.beginCombat();
     round.beginCombat();
     round.beginCombat();
-    const snapshot = round.getSnapshot();
+    const snapshot = round.getGamePhaseStateSnapshot();
 
     // Assert
     expect(snapshot.phase).toBe('combat');
@@ -24,7 +24,7 @@ describe('RoundController', () => {
     round.beginUpgrade();
     round.beginUpgrade();
     round.beginUpgrade();
-    const snapshot = round.getSnapshot();
+    const snapshot = round.getGamePhaseStateSnapshot();
 
     // Assert
     expect(snapshot.phase).toBe('upgrade');

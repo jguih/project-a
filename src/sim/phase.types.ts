@@ -27,7 +27,7 @@ export interface GamePhaseStateSnapshot extends Readonly<{
  * Public interface for managing the system's round state
  */
 export interface GamePhaseController {
-  getSnapshot: () => GamePhaseStateSnapshot;
+  getGamePhaseStateSnapshot: () => GamePhaseStateSnapshot;
   prepareCombat: () => void;
   beginCombat: () => void;
   beginUpgrade: () => void;

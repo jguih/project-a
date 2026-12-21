@@ -9,6 +9,7 @@ export type GameControllerParams = {
   gameLoopController: GameLoopController;
   enemyWaveController: EnemyWaveController;
   gamePhaseController: GamePhaseController;
+  notifyGameStateChange: () => void;
 };
 
 export interface GameController {

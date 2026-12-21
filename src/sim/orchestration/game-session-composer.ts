@@ -1,0 +1,79 @@
+import { createEnemyWaveController } from '../enemy-wave';
+import { createGameLoopController } from '../loop';
+import { createGamePhaseController } from '../phase';
+import { createVitalsController } from '../vitals';
+import { createGameController } from './game-controller';
+import type {
+  GameSession,
+  GameSessionParams,
+  GameSnapshot,
+  GameSnapshotChangeListener,
+} from './game-session-composer.types';
+
+export function composeGameSession({
+  requestFrame,
+  cancelFrame,
+}: GameSessionParams): GameSession {
+  const listeners = new Set<GameSnapshotChangeListener>();
+
+  const vitalsController = createVitalsController();
+  const enemyWaveController = createEnemyWaveController();
+  const gamePhaseController = createGamePhaseController();
+
+  const buildGameSnapshot = (): GameSnapshot => {
+    return Object.freeze({
+      vitals: vitalsController.getVitalsStateSnapshot(),
+      enemyWave: enemyWaveController.getEnemyWaveStateSnapshot(),
+      phase: gamePhaseController.getGamePhaseStateSnapshot(),
+    } as GameSnapshot);
+  };
+
+  let latestSnapshot: GameSnapshot = buildGameSnapshot();
+
+  const publish = (next: GameSnapshot) => {
+    latestSnapshot = next;
+    for (const listener of listeners) {
+      listener(latestSnapshot);
+    }
+  };
+
+  const gameLoopController = createGameLoopController({
+    requestFrame,
+    cancelFrame,
+    onTick: (dt) => {
+      // TODO: check if combat is active
+      // if (!gamePhaseController.isCombatActive()) return;
+
+      // 1. TODO: Compute enemy damage
+      const incomingDamage = 0;
+
+      // 2. Apply incoming damage
+      vitalsController.applyIncomingDamage(incomingDamage);
+
+      // 3. TODO: Call GamePhaseController to evaluate if any state transition is necessary
+      // GamePhaseController isn't aware of any other controller and it shouldn't!
+
+      publish(buildGameSnapshot());
+    },
+  });
+
+  const gameController = createGameController({
+    vitalsController,
+    enemyWaveController,
+    gameLoopController,
+    gamePhaseController,
+    notifyGameStateChange() {
+      publish(buildGameSnapshot());
+    },
+  });
+
+  return {
+    gameController,
+    getGameSnapshot: () => latestSnapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      listener(latestSnapshot);
+      return () => listeners.delete(listener);
+    },
+  };
+}

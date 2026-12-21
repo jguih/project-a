@@ -25,7 +25,7 @@ export function getGameLoopStateSnapshot(state: GameLoopState): GameLoopStateSna
 export function createGameLoopController({
   requestFrame,
   cancelFrame,
-  eventBus,
+  onTick,
 }: GameLoopControllerParams): GameLoopController {
   const state = createGameLoopState();
   let hasTicked = false;
@@ -38,7 +38,7 @@ export function createGameLoopController({
     hasTicked = true;
 
     try {
-      eventBus.emit({ name: 'loop:tick', payload: getGameLoopStateSnapshot(state) });
+      onTick?.(state.dt);
     } catch (err) {
       console.error(err);
     }

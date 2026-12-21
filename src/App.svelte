@@ -1,8 +1,11 @@
 <script lang="ts">
   import Shield from './lib/components/Shield.svelte';
-  import { composeGameController } from './sim/orchestration/game-controller.composer';
+  import { composeGameSession } from './sim/orchestration/game-session-composer';
 
-  const gameController = composeGameController();
+  const { gameController } = composeGameSession({
+    requestFrame: requestAnimationFrame,
+    cancelFrame: cancelAnimationFrame,
+  });
 
   function prepareCombat() {
     gameController.prepareCombat('zone1');

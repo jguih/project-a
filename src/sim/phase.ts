@@ -75,7 +75,7 @@ export function createGamePhaseController(): GamePhaseController {
   const state = createGamePhaseState();
 
   return {
-    getSnapshot: () => getGamePhaseStateSnapshot(state),
+    getGamePhaseStateSnapshot: () => getGamePhaseStateSnapshot(state),
     prepareCombat: () => prepareCombat(state),
     beginCombat: () => beginCombat(state),
     beginUpgrade: () => beginUpgrade(state),
