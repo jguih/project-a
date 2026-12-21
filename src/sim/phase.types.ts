@@ -1,25 +1,23 @@
-export type GamePhase = 'upgrade' | 'in-combat';
-export type GameCombatSubphase = 'preparing' | 'running' | 'completed' | null;
+export type GameCombatSubphase = 'preparing' | 'running' | 'victory' | 'defeat';
 
 //#region Phase State
+
+export type GamePhase =
+  | { current: 'upgrade' }
+  | {
+      current: 'in-combat';
+      combatSubphase: GameCombatSubphase;
+    };
 
 /**
  * System phase state metadata
  */
-export interface GamePhaseState {
-  /** Current phase */
-  phase: GamePhase;
-  /** Current combat phase */
-  combatPhase: GameCombatSubphase;
-}
+export type GamePhaseState = { phase: GamePhase };
 
 /**
  * Readonly representation of {@link GamePhaseState}
  */
-export interface GamePhaseStateSnapshot extends Readonly<{
-  phase: GamePhase;
-  combatPhase: GameCombatSubphase;
-}> {}
+export type GamePhaseStateSnapshot = Readonly<GamePhaseState>;
 
 // #endregion
 
