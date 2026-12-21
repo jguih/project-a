@@ -1,10 +1,10 @@
 import { buildQueue } from './data-structure/queue';
 import type {
-  EnemyWave,
   EnemyWaveBuilder,
   EnemyWaveController,
   EnemyWaveState,
   EnemyWaveStateSnapshot,
+  WaveDraft,
 } from './enemy-wave.types';
 
 export function createEnemyWaveState(): EnemyWaveState {
@@ -14,18 +14,20 @@ export function createEnemyWaveState(): EnemyWaveState {
 }
 
 export function buildEnemyWave(state: EnemyWaveState): EnemyWaveBuilder {
-  const newWave: EnemyWave = [];
-  let enqueued = false;
+  let draft: WaveDraft = {
+    wave: [],
+    status: 'draft',
+  };
 
   const builder: EnemyWaveBuilder = {
     group(newGroup) {
-      if (!enqueued) newWave.push(newGroup);
+      if (draft.status === 'draft') draft.wave.push(newGroup);
       return builder;
     },
     enqueue() {
-      if (newWave.length > 0 && !enqueued) {
-        state.queue.enqueue(newWave);
-        enqueued = true;
+      if (draft.status === 'draft' && draft.wave.length > 0) {
+        state.queue.enqueue(draft.wave);
+        draft = { status: 'enqueued' };
       }
     },
   };

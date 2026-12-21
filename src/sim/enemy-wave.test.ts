@@ -66,9 +66,9 @@ describe('EnemyWaveController', () => {
     expect(nodes.map((n) => n.isHead)).toEqual([true, false, false]);
     expect(nodes.map((n) => n.isTail)).toEqual([false, false, true]);
     expect(nodes.map((n) => n.hasNext)).toEqual([true, true, false]);
-    expect(nodes[0]?.data.has(wave1Group)).toBe(true);
-    expect(nodes[1]?.data.has(wave2Group)).toBe(true);
-    expect(nodes[2]?.data.has(wave3Group)).toBe(true);
+    expect(nodes[0]?.data.includes(wave1Group)).toBe(true);
+    expect(nodes[1]?.data.includes(wave2Group)).toBe(true);
+    expect(nodes[2]?.data.includes(wave3Group)).toBe(true);
   });
 
   it('assigns unique node IDs across enqueued waves', () => {
@@ -99,10 +99,10 @@ describe('EnemyWaveController', () => {
     const nodes = controller.getEnemyWaveStateSnapshot().queue.nodes;
 
     // Assert
-    expect(nodes[0]?.data.has(g2)).toBe(true);
-    expect(nodes[0]?.data.has(g1)).toBe(false);
-    expect(nodes[1]?.data.has(g1)).toBe(true);
-    expect(nodes[1]?.data.has(g2)).toBe(false);
+    expect(nodes[0]?.data.includes(g2)).toBe(true);
+    expect(nodes[0]?.data.includes(g1)).toBe(false);
+    expect(nodes[1]?.data.includes(g1)).toBe(true);
+    expect(nodes[1]?.data.includes(g2)).toBe(false);
   });
 
   it('isolates controller state across independent controller instances', () => {
@@ -152,18 +152,5 @@ describe('EnemyWaveController', () => {
     expect(onlyNode?.isHead).toBe(true);
     expect(onlyNode?.isTail).toBe(true);
     expect(onlyNode?.hasNext).toBe(false);
-  });
-
-  it('deduplicates identical group object references inside a Set wave', () => {
-    // Arrange
-    const controller = createEnemyWaveController();
-    const sharedGroup = { amount: 5, enemy: zombie };
-
-    // Act
-    controller.buildEnemyWave().group(sharedGroup).group(sharedGroup).enqueue();
-    const [waveNode] = controller.getEnemyWaveStateSnapshot().queue.nodes;
-
-    // Assert
-    expect(waveNode?.data.size).toBe(1);
   });
 });

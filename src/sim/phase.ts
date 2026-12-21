@@ -1,6 +1,4 @@
 import type {
-  GameCombatSubphase,
-  GamePhase,
   GamePhaseController,
   GamePhaseState,
   GamePhaseStateSnapshot,
@@ -26,13 +24,8 @@ export function getGamePhaseStateSnapshot(
 }
 
 export class InvalidGamePhaseTransitionError extends Error {
-  constructor(
-    from: { phase: GamePhase; combatPhase: GameCombatSubphase },
-    action: { phase: GamePhase; combatPhase: GameCombatSubphase },
-  ) {
-    super(
-      `Invalid game phase transition: cannot "${JSON.stringify(action)}" from "${JSON.stringify(from)}"`,
-    );
+  constructor(message: string, ctx: object) {
+    super(`${message}: "${JSON.stringify(ctx)}"`);
     this.name = 'InvalidGamePhaseTransitionError';
   }
 }
@@ -40,9 +33,6 @@ export class InvalidGamePhaseTransitionError extends Error {
 export function prepareCombat(state: GamePhaseState): void {
   const phase = 'in-combat';
   const combatPhase = 'preparing';
-
-  if (state.phase === 'in-combat' || state.combatPhase !== null)
-    throw new InvalidGamePhaseTransitionError({ ...state }, { phase, combatPhase });
 
   state.phase = phase;
   state.combatPhase = combatPhase;
@@ -52,10 +42,9 @@ export function beginCombat(state: GamePhaseState): void {
   const combatPhase = 'running';
 
   if (state.phase !== 'in-combat' || state.combatPhase !== 'preparing')
-    throw new InvalidGamePhaseTransitionError(
-      { ...state },
-      { phase: state.phase, combatPhase },
-    );
+    throw new InvalidGamePhaseTransitionError('Can only begin combat after preparing', {
+      ...state,
+    });
 
   state.combatPhase = combatPhase;
 }
@@ -63,9 +52,6 @@ export function beginCombat(state: GamePhaseState): void {
 export function beginUpgrade(state: GamePhaseState): void {
   const phase = 'upgrade';
   const combatPhase = null;
-
-  if (state.phase === 'upgrade')
-    throw new InvalidGamePhaseTransitionError({ ...state }, { phase, combatPhase });
 
   state.phase = phase;
   state.combatPhase = combatPhase;

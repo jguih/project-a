@@ -77,6 +77,8 @@ export type EnemyWaveBuilder = {
   enqueue: () => void;
 };
 
+export type WaveDraft = { status: 'draft'; wave: EnemyWave } | { status: 'enqueued' };
+
 // #endregion
 
 /**
