@@ -1,45 +1,41 @@
-import { ZONE, type ZoneId } from '../areas/zone';
-import type {
-  EnemyGroup,
-  EnemyGroupDefinition,
-  EnemyWaveController,
-  EnemyWaveId,
-} from '../enemy-wave.types';
+import { ZoneNotFoundError } from '../areas/zone';
+import type { ZoneId, ZoneRegistry } from '../areas/zone-region.types';
+import { buildEnemyGroupFromDefinition } from '../enemy-wave-factory';
+import type { EnemyGroupDefinition, EnemyWaveController } from '../enemy-wave.types';
 
 type LoadZoneEnemiesFnArgs = {
   enemyWaveController: EnemyWaveController;
+  zoneRegistry: ZoneRegistry;
 };
-
-function buildGroupFromDefinition(
-  definition: EnemyGroupDefinition,
-  zoneId: ZoneId,
-  waveId: EnemyWaveId,
-  groupIndex: number,
-): EnemyGroup {
-  return {
-    ...definition,
-    activeAmount: definition.amount,
-    attackTimerMs: 0,
-    id: `z[${zoneId}]:w[${waveId}]:i[${groupIndex}]`,
-  };
-}
 
 export function loadZoneEnemies(
   zoneId: ZoneId,
-  { enemyWaveController }: LoadZoneEnemiesFnArgs,
+  { enemyWaveController, zoneRegistry }: LoadZoneEnemiesFnArgs,
 ) {
-  const zoneRegion = ZONE[zoneId];
-  let groupIndex = 0;
+  const zone = zoneRegistry.getZone(zoneId);
+  if (zone === null) throw new ZoneNotFoundError(zoneId);
+
+  loadEnemyWave(zoneId, zone.enemies, { enemyWaveController });
+}
+
+export function loadEnemyWave(
+  zoneId: ZoneId,
+  groups: Array<EnemyGroupDefinition | Array<EnemyGroupDefinition>>,
+  { enemyWaveController }: { enemyWaveController: EnemyWaveController },
+) {
   let waveIndex = 0;
 
-  for (const wave of zoneRegion.enemies) {
+  for (const wave of groups) {
     const waveId = `z[${zoneId}]:i[${waveIndex}]`;
+    let groupIndex = 0;
 
     if (Array.isArray(wave)) {
       const waveBuilder = enemyWaveController.buildEnemyWave(waveId);
 
       for (const group of wave) {
-        waveBuilder.group(buildGroupFromDefinition(group, zoneId, waveId, groupIndex));
+        waveBuilder.group(
+          buildEnemyGroupFromDefinition(group, zoneId, waveIndex, groupIndex),
+        );
         groupIndex++;
       }
 
@@ -48,7 +44,7 @@ export function loadZoneEnemies(
     } else {
       enemyWaveController
         .buildEnemyWave(waveId)
-        .group(buildGroupFromDefinition(wave, zoneId, waveId, groupIndex))
+        .group(buildEnemyGroupFromDefinition(wave, zoneId, waveIndex, groupIndex))
         .enqueue();
       groupIndex++;
       waveIndex++;

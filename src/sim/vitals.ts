@@ -1,4 +1,4 @@
-import type { ResolvedDamageManifest } from './common/damange-manifest.types';
+import type { ResolvedDamageManifest } from './common/damage-manifest.types';
 import {
   type CreateVitalsControllerParams,
   type HpState,

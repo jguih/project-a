@@ -1,6 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import type { Zone, ZoneRegistry } from './areas/zone-region.types';
 import { createEnemyWaveController } from './enemy-wave';
-import type { Enemy, EnemyGroup, EnemyGroupDefinition } from './enemy-wave.types';
+import type { Enemy } from './entity/enemy';
+import { loadEnemyWave, loadZoneEnemies } from './orchestration/load-zone-enemies';
 
 const zombie: Enemy = {
   accronym: 'ZMB',
@@ -16,23 +18,30 @@ const skeleton: Enemy = {
   attackFrequencyMs: 1200,
 };
 
-let groupIndex = 0;
+const zoneId = 'testZone1';
+const TEST_ZONE = {
+  id: zoneId,
+  regionId: 'region1',
+  enemies: [
+    { amount: 20, enemy: zombie },
+    [
+      { amount: 10, enemy: zombie },
+      { amount: 5, enemy: skeleton },
+    ],
+    [
+      { amount: 15, enemy: zombie },
+      { amount: 10, enemy: skeleton },
+    ],
+  ],
+} as const satisfies Zone;
 
-function buildGroupFromDefinition(definition: EnemyGroupDefinition): EnemyGroup {
-  groupIndex++;
-  return {
-    ...definition,
-    activeAmount: definition.amount,
-    attackTimerMs: 0,
-    id: `:i${groupIndex}`,
-  };
-}
+const zoneRegistry: ZoneRegistry = {
+  getZone() {
+    return TEST_ZONE;
+  },
+};
 
 describe('EnemyWaveController', () => {
-  beforeEach(() => {
-    groupIndex = 0;
-  });
-
   it('starts with an empty queue snapshot', () => {
     // Arrange
     const controller = createEnemyWaveController();
@@ -48,33 +57,32 @@ describe('EnemyWaveController', () => {
 
   it('builds and enqueues an enemy wave', () => {
     // Arrange
-    const controller = createEnemyWaveController();
+    const enemyWaveController = createEnemyWaveController();
 
     // Act
-    controller
-      .buildEnemyWave('')
-      .group(buildGroupFromDefinition({ amount: 10, enemy: zombie }))
-      .group(buildGroupFromDefinition({ amount: 5, enemy: zombie }))
-      .enqueue();
-    const snapshot = controller.getEnemyWaveStateSnapshot();
+    loadZoneEnemies('testZone1', {
+      enemyWaveController: enemyWaveController,
+      zoneRegistry,
+    });
+    const snapshot = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(snapshot.queue.size).toBe(1);
+    expect(snapshot.queue.size).toBe(TEST_ZONE.enemies.length);
     expect(snapshot.queue.isEmpty).toBe(false);
   });
 
   it('preserves FIFO order and head/tail snapshot flags across multiple waves', () => {
     // Arrange
-    const controller = createEnemyWaveController();
-    const wave1Group = buildGroupFromDefinition({ amount: 3, enemy: zombie });
-    const wave2Group = buildGroupFromDefinition({ amount: 2, enemy: skeleton });
-    const wave3Group = buildGroupFromDefinition({ amount: 1, enemy: zombie });
+    const enemyWaveController = createEnemyWaveController();
+    const wave1Groups = [{ amount: 3, enemy: zombie }];
+    const wave2Groups = [{ amount: 2, enemy: skeleton }];
+    const wave3Groups = [{ amount: 1, enemy: zombie }];
 
     // Act
-    controller.buildEnemyWave('wv1').group(wave1Group).enqueue();
-    controller.buildEnemyWave('wv2').group(wave2Group).enqueue();
-    controller.buildEnemyWave('wv3').group(wave3Group).enqueue();
-    const { nodes, size } = controller.getEnemyWaveStateSnapshot().queue;
+    loadEnemyWave(zoneId, wave1Groups, { enemyWaveController });
+    loadEnemyWave(zoneId, wave2Groups, { enemyWaveController });
+    loadEnemyWave(zoneId, wave3Groups, { enemyWaveController });
+    const { nodes, size } = enemyWaveController.getEnemyWaveStateSnapshot().queue;
 
     // Assert
     expect(size).toBe(3);
@@ -82,49 +90,46 @@ describe('EnemyWaveController', () => {
     expect(nodes.map((n) => n.isHead)).toEqual([true, false, false]);
     expect(nodes.map((n) => n.isTail)).toEqual([false, false, true]);
     expect(nodes.map((n) => n.hasNext)).toEqual([true, true, false]);
-    expect(nodes[0]?.data.groups.includes(wave1Group)).toBe(true);
-    expect(nodes[1]?.data.groups.includes(wave2Group)).toBe(true);
-    expect(nodes[2]?.data.groups.includes(wave3Group)).toBe(true);
+    expect(nodes.map((n) => n.data.groups.map((g) => g.amount)).flat()).toEqual([
+      3, 2, 1,
+    ]);
+    expect(nodes.map((n) => n.data.groups.map((g) => g.enemy)).flat()).toEqual([
+      zombie,
+      skeleton,
+      zombie,
+    ]);
   });
 
   it('assigns unique node IDs across enqueued waves', () => {
     // Arrange
-    const controller = createEnemyWaveController();
+    const enemyWaveController = createEnemyWaveController();
 
     // Act
-    controller
-      .buildEnemyWave('wv1')
-      .group(buildGroupFromDefinition({ amount: 1, enemy: zombie }))
-      .enqueue();
-    controller
-      .buildEnemyWave('wv2')
-      .group(buildGroupFromDefinition({ amount: 2, enemy: zombie }))
-      .enqueue();
-    const ids = controller.getEnemyWaveStateSnapshot().queue.nodes.map((n) => n.id);
+    loadEnemyWave(zoneId, [{ amount: 1, enemy: zombie }], { enemyWaveController });
+    loadEnemyWave(zoneId, [{ amount: 2, enemy: zombie }], { enemyWaveController });
+    const ids = enemyWaveController.getEnemyWaveStateSnapshot().queue.nodes.map((n) => n.id);
 
     // Assert
     expect(ids.length).toBe(2);
     expect(new Set(ids).size).toBe(2);
   });
 
-  it('keeps independent wave builders isolated from one another', () => {
+  it('keeps independent wave loads isolated from one another', () => {
     // Arrange
-    const controller = createEnemyWaveController();
-    const g1 = buildGroupFromDefinition({ amount: 4, enemy: zombie });
-    const g2 = buildGroupFromDefinition({ amount: 6, enemy: skeleton });
+    const enemyWaveController = createEnemyWaveController();
+    const g1 = [{ amount: 4, enemy: zombie }];
+    const g2 = [{ amount: 6, enemy: skeleton }];
 
     // Act
-    const builderA = controller.buildEnemyWave('wvA').group(g1);
-    const builderB = controller.buildEnemyWave('wvB').group(g2);
-    builderB.enqueue();
-    builderA.enqueue();
-    const nodes = controller.getEnemyWaveStateSnapshot().queue.nodes;
+    loadEnemyWave(zoneId, g2, { enemyWaveController });
+    loadEnemyWave(zoneId, g1, { enemyWaveController });
+    const nodes = enemyWaveController.getEnemyWaveStateSnapshot().queue.nodes;
 
     // Assert
-    expect(nodes[0]?.data.groups.includes(g2)).toBe(true);
-    expect(nodes[0]?.data.groups.includes(g1)).toBe(false);
-    expect(nodes[1]?.data.groups.includes(g1)).toBe(true);
-    expect(nodes[1]?.data.groups.includes(g2)).toBe(false);
+    expect(nodes[0]?.data.groups.map((g) => g.enemy)).toEqual([skeleton]);
+    expect(nodes[0]?.data.groups.map((g) => g.amount)).toEqual([6]);
+    expect(nodes[1]?.data.groups.map((g) => g.enemy)).toEqual([zombie]);
+    expect(nodes[1]?.data.groups.map((g) => g.amount)).toEqual([4]);
   });
 
   it('isolates controller state across independent controller instances', () => {
@@ -133,10 +138,9 @@ describe('EnemyWaveController', () => {
     const controllerB = createEnemyWaveController();
 
     // Act
-    controllerA
-      .buildEnemyWave('wv1')
-      .group(buildGroupFromDefinition({ amount: 5, enemy: zombie }))
-      .enqueue();
+    loadEnemyWave(zoneId, [{ amount: 5, enemy: zombie }], {
+      enemyWaveController: controllerA,
+    });
 
     // Assert
     expect(controllerA.getEnemyWaveStateSnapshot().queue.size).toBe(1);
@@ -146,19 +150,13 @@ describe('EnemyWaveController', () => {
 
   it('returns a snapshot that does not reflect later enqueues', () => {
     // Arrange
-    const controller = createEnemyWaveController();
-    controller
-      .buildEnemyWave('wv1')
-      .group(buildGroupFromDefinition({ amount: 2, enemy: zombie }))
-      .enqueue();
+    const enemyWaveController = createEnemyWaveController();
+    loadEnemyWave(zoneId, [{ amount: 2, enemy: zombie }], { enemyWaveController });
 
     // Act
-    const firstSnapshot = controller.getEnemyWaveStateSnapshot();
-    controller
-      .buildEnemyWave('wv2')
-      .group(buildGroupFromDefinition({ amount: 3, enemy: skeleton }))
-      .enqueue();
-    const secondSnapshot = controller.getEnemyWaveStateSnapshot();
+    const firstSnapshot = enemyWaveController.getEnemyWaveStateSnapshot();
+    loadEnemyWave(zoneId, [{ amount: 3, enemy: skeleton }], { enemyWaveController });
+    const secondSnapshot = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
     expect(firstSnapshot.queue.size).toBe(1);
@@ -172,14 +170,11 @@ describe('EnemyWaveController', () => {
 
   it('handles a single-wave queue where head and tail are the same node', () => {
     // Arrange
-    const controller = createEnemyWaveController();
+    const enemyWaveController = createEnemyWaveController();
 
     // Act
-    controller
-      .buildEnemyWave('wv1')
-      .group(buildGroupFromDefinition({ amount: 1, enemy: zombie }))
-      .enqueue();
-    const [onlyNode] = controller.getEnemyWaveStateSnapshot().queue.nodes;
+    loadEnemyWave(zoneId, [{ amount: 1, enemy: zombie }], { enemyWaveController });
+    const [onlyNode] = enemyWaveController.getEnemyWaveStateSnapshot().queue.nodes;
 
     // Assert
     expect(onlyNode?.index).toBe(0);

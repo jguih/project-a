@@ -1,7 +1,7 @@
 import type {
   DamageManifest,
   ResolvedDamageManifest,
-} from './common/damange-manifest.types';
+} from './common/damage-manifest.types';
 import { buildQueue } from './data-structure/queue';
 import type {
   EnemyWaveBuilder,
@@ -57,7 +57,7 @@ function getRemainingEnemiesCount(state: EnemyWaveState) {
 
   for (const node of queue.nodes) {
     for (const group of node.data.groups) {
-      enemiesLeft += group.activeAmount;
+      enemiesLeft += group.state.activeAmount;
     }
   }
 
@@ -70,23 +70,23 @@ function step(state: EnemyWaveState, dtMs: number): EnemyWaveStepResult {
   }
 
   if (state.currentWave === null) {
-    return Object.freeze({ incomingDamage: 0, manifests: [] } as EnemyWaveStepResult);
+    return Object.freeze({ manifests: [] } as EnemyWaveStepResult);
   }
 
   let hasAliveEnemies = false;
   const manifests: DamageManifest[] = [];
 
   for (const group of state.currentWave.groups) {
-    if (group.activeAmount <= 0) continue;
+    if (group.state.activeAmount <= 0) continue;
 
     hasAliveEnemies = true;
     const enemy = group.enemy;
-    group.attackTimerMs += dtMs;
+    group.state.attackTimerMs += dtMs;
     let incomingDamage = 0;
 
-    while (group.attackTimerMs >= enemy.attackFrequencyMs) {
-      group.attackTimerMs -= enemy.attackFrequencyMs;
-      incomingDamage += enemy.baseDamage * group.activeAmount;
+    while (group.state.attackTimerMs >= enemy.attackFrequencyMs) {
+      group.state.attackTimerMs -= enemy.attackFrequencyMs;
+      incomingDamage += enemy.baseDamage * group.state.activeAmount;
     }
 
     if (incomingDamage > 0) {

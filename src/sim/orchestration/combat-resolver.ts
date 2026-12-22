@@ -1,7 +1,7 @@
 import type {
   DamageManifest,
   ResolvedDamageManifest,
-} from '../common/damange-manifest.types';
+} from '../common/damage-manifest.types';
 
 export function resolveDamageManifests(incomingManifests: DamageManifest[]): {
   toPlayer: ResolvedDamageManifest[];

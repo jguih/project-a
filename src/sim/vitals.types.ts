@@ -1,6 +1,6 @@
 // #region Shared Modifiers
 
-import type { ResolvedDamageManifest } from './common/damange-manifest.types';
+import type { ResolvedDamageManifest } from './common/damage-manifest.types';
 
 // #endregion Shared Modifiers
 

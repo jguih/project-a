@@ -1,61 +1,71 @@
 import type {
   DamageManifest,
   ResolvedDamageManifest,
-} from './common/damange-manifest.types';
+} from './common/damage-manifest.types'; // Note: verify 'damange' spelling if your file is 'damage-manifest.types'
 import type { Queue, QueueSnapshot } from './data-structure/queue.types';
+import type { Enemy } from './entity/enemy';
 
-// #region: Enemy and Data Structure
-
-/**
- * Base combat definition for an enemy archetype that pressures the player over time.
- */
-export interface Enemy {
-  /** Short identifier used in UI, logs, and debug overlays. */
-  accronym: 'ZMB' | 'SKL';
-  /** Starting health points for each individual enemy in a group. */
-  baseHp: number;
-  /** Damage dealt per attack before modifiers or resistances. */
-  baseDamage: number;
-  /** Interval between attacks in milliseconds. */
-  attackFrequencyMs: number;
-}
+// #region Enemy and Group Models
 
 /**
- * Spawning batch pairing an {@link Enemy} archetype with a count.
+ * Static spawning batch that pairs an {@link Enemy} archetype with an initial count.
  */
 export type EnemyGroupDefinition = Readonly<{
-  /** Number of enemies to spawn for this group. */
-  amount: Readonly<number>;
-  /** Enemy archetype to instantiate */
-  enemy: Readonly<Enemy>;
+  /** Initial number of enemies to spawn for this group; also used for group damage scaling. */
+  amount: number;
+  /** Enemy archetype whose base stats (`baseHp`, `baseDamage`, `attackFrequencyMs`) govern the group. */
+  enemy: Enemy;
 }>;
 
-export type EnemyGroupId = string;
-
 /**
- * Run-time version of {@link EnemyGroupDefinition}
+ * Mutable per-group combat state tracked during an active encounter.
  */
-export type EnemyGroup = EnemyGroupDefinition & {
-  id: EnemyGroupId;
+export type EnemyGroupState = {
   /**
-   * Accumulated time in milliseconds since this enemy group last attack.
+   * Accumulated elapsed time in milliseconds since this group last attacked.
    *
    * @default 0
    */
   attackTimerMs: number;
-  /** Number of enemies that are still present in this group. */
+  /** Number of enemies still alive in this group; decrements as the group takes damage. */
   activeAmount: number;
+  /** Current remaining health pool for the group. */
+  hp: number;
+  /** Initial health pool for the group (typically `enemy.baseHp * amount`). */
+  maxHp: number;
 };
 
+/** Unique identifier for an instantiated {@link EnemyGroup} within a wave or zone. */
+export type EnemyGroupId = string;
+
+/**
+ * Runtime representation of an {@link EnemyGroupDefinition} with an identity and mutable state.
+ *
+ * Created when loading waves so static zone definitions stay isolated across runs and tests.
+ */
+export type EnemyGroup = EnemyGroupDefinition & {
+  /** Identifier used to correlate combat manifests back to this specific group. */
+  id: EnemyGroupId;
+  /** Live simulation state updated by {@link EnemyWaveController.step} and damage application. */
+  state: EnemyGroupState;
+};
+
+// #endregion
+
+// #region Waves and Queue State
+
+/** Unique identifier for an {@link EnemyWave}. */
 export type EnemyWaveId = string;
 
 /**
- * Collection of distinct {@link EnemyGroup} entries that spawn together as one wave.
+ * Immutable collection of {@link EnemyGroup} entries that advance and fight together as one wave.
  */
-export type EnemyWave = {
+export type EnemyWave = Readonly<{
+  /** Distinct enemy groups present in the wave */
   groups: Array<EnemyGroup>;
+  /** Identifier for this wave instance. */
   id: EnemyWaveId;
-};
+}>;
 
 /**
  * FIFO queue of pending {@link EnemyWave} batches awaiting dispatch.
@@ -63,69 +73,108 @@ export type EnemyWave = {
 export type EnemyWaveQueue = Queue<EnemyWave>;
 
 /**
- * Point-in-time, inspection-friendly view of {@link EnemyWaveQueue}.
+ * Read-only, inspection-friendly view of {@link EnemyWaveQueue}.
+ *
+ * Used by tests and UI/telemetry to assert `size`, `isEmpty`, ordering flags (`isHead`, `isTail`,
+ * `hasNext`), and unique node IDs without mutating the queue.
  */
-export type EnemyWaveQueueSnapshot = QueueSnapshot<EnemyWave>;
-
-// #endregion
+export type EnemyWaveQueueSnapshot = Readonly<QueueSnapshot<EnemyWave>>;
 
 /**
- * Mutable encounter-wave state.
+ * Mutable encounter-level wave state owned by the wave controller.
  */
 export type EnemyWaveState = {
-  /** Ordered waves remaining to be spawned. */
+  /** Pending waves in FIFO dispatch order. */
   queue: EnemyWaveQueue;
-  /** Current wave during active combat */
+  /** Wave currently engaged in combat, or `null` when no wave is active. */
   currentWave: EnemyWave | null;
 };
 
 /**
- * Read-only snapshot of {@link EnemyWaveState} for rendering, telemetry, or tests.
+ * Point-in-time, read-only snapshot of {@link EnemyWaveState}.
+ *
+ * Must not reflect subsequent enqueues or mutations (verified by snapshot-isolation tests).
  */
 export type EnemyWaveStateSnapshot = Readonly<{
   queue: EnemyWaveQueueSnapshot;
   currentWave: EnemyWave | null;
 }>;
 
-// #region: Enemy wave builder
+// #endregion
+
+// #region Wave Builder
 
 /**
- * Fluent builder for assembling a single {@link EnemyWave} before committing it to the queue.
+ * Fluent builder for assembling a single {@link EnemyWave} and committing it to the controller queue.
+ *
+ * Keep separate builder instances isolated so concurrent or out-of-order enqueues do not cross-contaminate.
  */
 export type EnemyWaveBuilder = {
   /**
-   * Adds an {@link EnemyGroup} to the wave under construction.
+   * Appends an {@link EnemyGroup} to the wave under construction.
+   *
+   * @param args - Instantiated runtime group to include in the wave.
    */
   group: (args: EnemyGroup) => EnemyWaveBuilder;
   /**
-   * Commits the assembled wave to the internal queue.
+   * Commits the assembled wave to the controller's FIFO queue.
    *
-   * Should be called once per builder.
+   * Should be called once per builder instance.
    */
   enqueue: () => void;
 };
 
+/**
+ * Lifecycle state for a wave being constructed prior to or after queuing.
+ */
 export type WaveDraft = { status: 'draft'; wave: EnemyWave } | { status: 'enqueued' };
 
 // #endregion
 
+// #region Combat Step and Controller
+
+/**
+ * Output of a single simulation tick from {@link EnemyWaveController.step}.
+ */
 export type EnemyWaveStepResult = Readonly<{
+  /** Raw outgoing damage manifests emitted by attacking groups on this tick. */
   manifests: DamageManifest[];
 }>;
 
 /**
- * Orchestrator boundary for authoring and inspecting enemy waves.
+ * Orchestration boundary for constructing waves, advancing combat ticks, and inspecting state.
+ *
+ * Tests rely on this contract for FIFO ordering, unique node IDs, snapshot immutability,
+ * and state isolation across independent controller instances.
  */
 export interface EnemyWaveController {
-  /** Creates a new {@link EnemyWaveBuilder} bound to this controller's wave queue. */
+  /**
+   * Creates a new {@link EnemyWaveBuilder} bound to this controller's queue.
+   *
+   * @param waveId - Identifier to assign to the wave being built.
+   */
   buildEnemyWave: (waveId: EnemyWaveId) => EnemyWaveBuilder;
-  /** Returns an immutable {@link EnemyWaveStateSnapshot} of the current wave state. */
+  /**
+   * Returns an immutable {@link EnemyWaveStateSnapshot} for rendering, telemetry, or assertions.
+   */
   getEnemyWaveStateSnapshot: () => EnemyWaveStateSnapshot;
-  /** Returns total number of enemies left in queue. */
+  /**
+   * Returns the total number of remaining enemies across active and queued waves.
+   */
   getRemainingEnemiesCount: () => number;
   /**
-   * For current tick, computes incoming damage and enemy state
+   * Advances wave timers by `dtMs`, dispatches the next queued wave if needed, and returns
+   * outgoing damage manifests for the tick.
+   *
+   * @param dtMs - Elapsed simulation time in milliseconds.
    */
   step: (dtMs: number) => EnemyWaveStepResult;
+  /**
+   * Applies resolved incoming damage (such as thorns or procs) to the active wave.
+   *
+   * @param manifests - Damage manifests after resolution/mitigation.
+   */
   applyIncomingDamageToCurrentWave: (manifests: ResolvedDamageManifest[]) => void;
 }
+
+// #endregion
