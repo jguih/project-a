@@ -2,6 +2,7 @@ import { createEnemyWaveController } from '../enemy-wave';
 import { createGameLoopController } from '../loop';
 import { createGamePhaseController } from '../phase';
 import { createVitalsController } from '../vitals';
+import { resolveDamageManifests } from './combat-resolver';
 import { createGameController } from './game-controller';
 import type {
   GameSession,
@@ -43,14 +44,16 @@ export function composeGameSession({
     onTick: (dtMs) => {
       if (!gamePhaseController.isCombatActive()) return;
 
-      // 1. TODO: Compute enemy damage
-      const { incomingDamage } = enemyWaveController.step(dtMs);
+      // 1. TODO: Resolve all raw damage (player and enemies)
+      const { manifests } = enemyWaveController.step(dtMs);
 
-      // 2. Apply incoming damage
-      vitalsController.applyIncomingDamage(incomingDamage);
+      const { toPlayer, toEnemy } = resolveDamageManifests(manifests);
 
-      // 3. TODO: calculate thorns damage done to enemies per individual group
+      // 2. Apply all incoming damage
+      vitalsController.applyIncomingDamage(toPlayer);
+      enemyWaveController.applyIncomingDamageToCurrentWave(toEnemy);
 
+      // 3. Evaluate win and defeat condition
       gamePhaseController.evaluateStateTransition({
         isPlayerAlive: vitalsController.isAlive(),
         enemiesLeftInQueue: enemyWaveController.getRemainingEnemiesCount(),

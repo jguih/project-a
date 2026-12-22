@@ -1,3 +1,4 @@
+import type { ResolvedDamageManifest } from './common/damange-manifest.types';
 import {
   type CreateVitalsControllerParams,
   type HpState,
@@ -76,8 +77,19 @@ function resetVitalsState(state: VitalsState) {
   state.hp = createHpState();
 }
 
-export function applyIncomingDamage(state: VitalsState, amount: number): void {
-  if (state.hp.value <= 0 || amount <= 0) return;
+export function applyIncomingDamage(
+  state: VitalsState,
+  manifests: ResolvedDamageManifest[],
+): void {
+  if (state.hp.value <= 0 || manifests.length <= 0) return;
+
+  let amount = 0;
+
+  for (const manifest of manifests) {
+    if (manifest.to.side !== 'player') continue;
+
+    amount += manifest.resolvedAmount;
+  }
 
   const overflow = Math.max(0, amount - state.shield.value);
   state.shield.sub(amount);
@@ -110,7 +122,7 @@ export function createVitalsController(
   const state = createVitalsState({ ...params.initialState });
 
   return {
-    applyIncomingDamage: (amount) => applyIncomingDamage(state, amount),
+    applyIncomingDamage: (manifests) => applyIncomingDamage(state, manifests),
     heal: (amount) => healHp(state, amount),
     recoverShield: (amount) => recoverShield(state, amount),
     getVitalsStateSnapshot: () => getVitalsSnapshot(state),

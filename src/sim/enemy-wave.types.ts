@@ -1,3 +1,7 @@
+import type {
+  DamageManifest,
+  ResolvedDamageManifest,
+} from './common/damange-manifest.types';
 import type { Queue, QueueSnapshot } from './data-structure/queue.types';
 
 // #region: Enemy and Data Structure
@@ -92,7 +96,7 @@ export type WaveDraft = { status: 'draft'; wave: EnemyWave } | { status: 'enqueu
 // #endregion
 
 export type EnemyWaveStepResult = Readonly<{
-  incomingDamage: number;
+  manifests: DamageManifest[];
 }>;
 
 /**
@@ -109,4 +113,5 @@ export interface EnemyWaveController {
    * For current tick, computes incoming damage and enemy state
    */
   step: (dtMs: number) => EnemyWaveStepResult;
+  applyIncomingDamageToCurrentWave: (manifests: ResolvedDamageManifest[]) => void;
 }

@@ -1,3 +1,7 @@
+import type {
+  DamageManifest,
+  ResolvedDamageManifest,
+} from './common/damange-manifest.types';
 import { buildQueue } from './data-structure/queue';
 import type {
   EnemyWaveBuilder,
@@ -62,10 +66,11 @@ function step(state: EnemyWaveState, dtMs: number): EnemyWaveStepResult {
   }
 
   if (state.currentWave === null)
-    return Object.freeze({ incomingDamage: 0 } as EnemyWaveStepResult);
+    return Object.freeze({ incomingDamage: 0, manifests: [] } as EnemyWaveStepResult);
 
-  let incomingDamage = 0;
   let hasAliveEnemies = false;
+  let incomingDamage = 0;
+  const manifests: DamageManifest[] = [];
 
   for (const group of state.currentWave) {
     if (group.activeAmount <= 0) continue;
@@ -78,6 +83,15 @@ function step(state: EnemyWaveState, dtMs: number): EnemyWaveStepResult {
       group.attackTimerMs -= enemy.attackFrequencyMs;
       incomingDamage += enemy.baseDamage * group.activeAmount;
     }
+
+    if (incomingDamage > 0) {
+      manifests.push({
+        from: { side: 'enemy' },
+        to: { side: 'player' },
+        amount: incomingDamage,
+        kind: 'attack',
+      });
+    }
   }
 
   if (!hasAliveEnemies) {
@@ -85,7 +99,19 @@ function step(state: EnemyWaveState, dtMs: number): EnemyWaveStepResult {
     state.currentWave = null;
   }
 
-  return Object.freeze({ incomingDamage } as EnemyWaveStepResult);
+  return Object.freeze({ manifests } as EnemyWaveStepResult);
+}
+
+function applyIncomingDamageToCurrentWave(manifests: ResolvedDamageManifest[]): void {
+  let incomingDamage = 0;
+
+  for (const manifest of manifests) {
+    if (manifest.to.side !== 'enemy') continue;
+    incomingDamage += manifest.resolvedAmount;
+  }
+
+  // TODO: apply incoming damage
+  console.warn('Damage to be applied to current enemy group: ', incomingDamage);
 }
 
 export function createEnemyWaveController(): EnemyWaveController {
@@ -96,5 +122,7 @@ export function createEnemyWaveController(): EnemyWaveController {
     getEnemyWaveStateSnapshot: () => getEnemyWaveStateSnapshot(state),
     getRemainingEnemiesCount: () => getRemainingEnemiesCount(state),
     step: (dtMs) => step(state, dtMs),
+    applyIncomingDamageToCurrentWave: (manifests) =>
+      applyIncomingDamageToCurrentWave(manifests),
   };
 }

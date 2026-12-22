@@ -1,5 +1,7 @@
 // #region Shared Modifiers
 
+import type { ResolvedDamageManifest } from './common/damange-manifest.types';
+
 // #endregion Shared Modifiers
 
 // #region Shield
@@ -107,7 +109,7 @@ export type CreateVitalsControllerParams = {
  */
 export interface VitalsController {
   /** Applies incoming damage (shield first, then HP overflow). */
-  applyIncomingDamage: (amount: number) => void;
+  applyIncomingDamage: (manifests: ResolvedDamageManifest[]) => void;
   /** Restores HP up to `maxValue`. */
   heal: (amount: number) => void;
   /** Restores shield up to `maxValue`. */
