@@ -21,21 +21,23 @@ _Goal: Complete, unit-tested core loop math and state transitions with zero Svel
   - [x] Clamping edge cases (`healHealth`, `addShieldBuffer`, post-defeat lockouts)
   - [x] Unit tests (`src/sim/vitals.test.ts`)
 - [ ] **Enemy Wave Queue (`feat/enemy-wave.ts`)**
-  - [x] Generic queue 
+  - [x] Generic queue
   - [x] Enemy wave queue
   - [x] Enemy definitions
   - [x] Per zone enemy wave definitions
   - [x] State snapshot with full queue metadata
   - [x] Enemy damage calculation
-  - [ ] Thorns damage taken calculation
   - [ ] Unit tests (`src/sim/enemy-wave.test.ts`)
+- [ ] **Combat Resolver**
+  - [x] Resolve incoming player and enemy damage
+  - [ ] Calculates thorns damage
 - [ ] **Upgrades (`feat/upgrades`)**
   - [ ] Permanent upgrade shop math & cost scaling (`src/sim/upgrades.ts`)
 - [x] **Main Game Loop (`feat/loop`)**
   - [x] Main tick coordinator (`src/sim/loop.ts`)
-- [ ] **Regions & Zones:**
+- [x] **Regions & Zones:**
   - [x] Regions definitions schema
-  - [x] Zone definitios schema 
+  - [x] Zone definitios schema
 
 ### Milestone 2: Playable Core UI (`src/components/`)
 
@@ -43,7 +45,7 @@ _Goal: Wire the core simulation to a responsive, clickable/tappable interface._
 
 - [ ] **Upgrade Screen**
 - [ ] **Combat Screen**
-  - [ ] Reactive vitals 
+  - [ ] Reactive vitals
   - [ ] Active wave list, next-wave preview
 
 ## Ideas to Think About (revisit after the core loop is done)
