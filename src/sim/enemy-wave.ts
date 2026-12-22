@@ -184,12 +184,10 @@ function applyIncomingDamageToCurrentWave(
     if (!group) continue;
 
     group.state.hp = Math.max(0, group.state.hp - incomingDamage);
-
-    // TODO: reduce activeAmount based on enemy base hp
-    // Example: when group.state.hp reduces by 60, reduce activeAmount by 1 if enemy is zombie
-    if (group.state.hp === 0) {
-      group.state.activeAmount = 0;
-    }
+    group.state.activeAmount = Math.ceil(Math.max(
+      0,
+      group.state.hp / Math.max(group.enemy.baseHp, 1),
+    ))
 
     cache.invalidate();
   }
