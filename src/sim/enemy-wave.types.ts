@@ -5,6 +5,14 @@ import type {
 import type { Queue, QueueSnapshot } from './data-structure/queue.types';
 import type { Enemy } from './entity/enemy';
 
+export type EnemyWaveDirtyFlags = {
+  snapshot: boolean;
+};
+
+export type EnemyWaveSnapshotCache = {
+  snapshot: EnemyWaveStateSnapshot | null;
+};
+
 // #region Enemy and Group Models
 
 /**
@@ -67,6 +75,8 @@ export type EnemyWave = Readonly<{
   id: EnemyWaveId;
 }>;
 
+export type EnemyWaveSnapshot = EnemyWave;
+
 /**
  * FIFO queue of pending {@link EnemyWave} batches awaiting dispatch.
  */
@@ -97,7 +107,7 @@ export type EnemyWaveState = {
  */
 export type EnemyWaveStateSnapshot = Readonly<{
   queue: EnemyWaveQueueSnapshot;
-  currentWave: EnemyWave | null;
+  currentWave: EnemyWaveSnapshot | null;
 }>;
 
 // #endregion

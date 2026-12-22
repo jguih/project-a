@@ -108,12 +108,12 @@ export function recoverShield(state: VitalsState, amount: number): void {
 }
 
 export function getVitalsSnapshot(state: VitalsState): VitalsStateSnapshot {
-  return Object.freeze({
+  return {
     shield: state.shield.value,
     maxShield: state.shield.maxValue,
     hp: state.hp.value,
     maxHp: state.hp.maxValue,
-  });
+  };
 }
 
 export function createVitalsController(

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Shield from './lib/components/Shield.svelte';
+  import type { QueueNodeSnapshot } from './sim/data-structure/queue.types';
+  import type { EnemyWave } from './sim/enemy-wave.types';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
   import type { GameStateSnapshot } from './sim/orchestration/game-session-composer.types';
 
@@ -8,7 +10,10 @@
     requestFrame: requestAnimationFrame,
     cancelFrame: cancelAnimationFrame,
   });
-  let gameState: GameStateSnapshot = $state(getGameStateSnapshot());
+  let gameState: GameStateSnapshot = $state.raw(getGameStateSnapshot());
+  let enemyWaves: QueueNodeSnapshot<EnemyWave>[] = $derived(
+    gameState.enemyWave.queue.nodes,
+  );
 
   function prepareCombat() {
     gameController.prepareCombat('zone1');
@@ -41,6 +46,28 @@
   <section>
     <button onclick={() => prepareCombat()}>[BEGIN]</button>
     <button>[RESET]</button>
+  </section>
+  <section>
+    {#if gameState.enemyWave.currentWave}
+      <ol>
+        {#each gameState.enemyWave.currentWave.groups as group (group.id)}
+          <li>
+            [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp}/{group
+              .state.maxHp}
+          </li>
+        {/each}
+      </ol>
+    {/if}
+    {#each enemyWaves as wave (wave.id)}
+      <ol>
+        {#each wave.data.groups as group (group.id)}
+          <li>
+            [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp}/{group
+              .state.maxHp}
+          </li>
+        {/each}
+      </ol>
+    {/each}
   </section>
   <div class="shield-frame">
     <Shield />

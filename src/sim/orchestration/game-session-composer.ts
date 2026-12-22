@@ -22,11 +22,13 @@ export function composeGameSession({
   const gamePhaseController = createGamePhaseController();
 
   const buildGameSnapshot = (): GameStateSnapshot => {
-    return Object.freeze({
+    const snapshot: GameStateSnapshot = {
       vitals: vitalsController.getVitalsStateSnapshot(),
       enemyWave: enemyWaveController.getEnemyWaveStateSnapshot(),
       phase: gamePhaseController.getGamePhaseStateSnapshot(),
-    } as GameStateSnapshot);
+    };
+
+    return snapshot;
   };
 
   let latestSnapshot: GameStateSnapshot = buildGameSnapshot();

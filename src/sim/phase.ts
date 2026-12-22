@@ -25,6 +25,12 @@ function getGamePhaseStateSnapshot(state: GamePhaseState): GamePhaseStateSnapsho
 }
 
 function prepareCombat(state: GamePhaseState): void {
+  if (state.phase.current === 'in-combat')
+    throw new InvalidGamePhaseTransitionError(
+      'Can only prepare for combat when not already in combat',
+      { ...state },
+    );
+
   state.phase = {
     current: 'in-combat',
     combatSubphase: 'preparing',
@@ -45,7 +51,7 @@ function beginCombat(state: GamePhaseState): void {
 
   state.phase = {
     current: 'in-combat',
-    combatSubphase: 'preparing',
+    combatSubphase: 'running',
   };
 }
 
