@@ -1,4 +1,8 @@
+import type { StateSnapshotCache } from "./common/snapshot-cache";
+
 export type GameCombatSubphase = 'preparing' | 'running' | 'victory' | 'defeat';
+
+export type GamePhaseStateSnapshotCache = StateSnapshotCache<GamePhaseStateSnapshot>
 
 //#region Phase State
 

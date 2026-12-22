@@ -1,8 +1,7 @@
-// #region Shared Modifiers
-
 import type { ResolvedDamageManifest } from './common/damage-manifest.types';
+import type { StateSnapshotCache } from './common/snapshot-cache';
 
-// #endregion Shared Modifiers
+export type VitalsStateSnapshotCache = StateSnapshotCache<VitalsStateSnapshot>
 
 // #region Shield
 

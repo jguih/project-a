@@ -2,12 +2,12 @@ import type {
   DamageManifest,
   ResolvedDamageManifest,
 } from './common/damage-manifest.types';
+import { createSnapshotCache } from './common/snapshot-cache';
 import { buildQueue } from './data-structure/queue';
 import type {
   EnemyGroupId,
   EnemyWaveBuilder,
   EnemyWaveController,
-  EnemyWaveDirtyFlags,
   EnemyWaveId,
   EnemyWaveSnapshotCache,
   EnemyWaveState,
@@ -25,8 +25,8 @@ function createEnemyWaveState(): EnemyWaveState {
 
 function buildEnemyWave(
   state: EnemyWaveState,
-  dirty: EnemyWaveDirtyFlags,
   waveId: EnemyWaveId,
+  cache: EnemyWaveSnapshotCache,
 ): EnemyWaveBuilder {
   let draft: WaveDraft = {
     wave: {
@@ -44,8 +44,8 @@ function buildEnemyWave(
     enqueue() {
       if (draft.status === 'draft' && draft.wave.groups.length > 0) {
         state.queue.enqueue(draft.wave);
-        dirty.snapshot = true;
         draft = { status: 'enqueued' };
+        cache.invalidate();
       }
     },
   };
@@ -70,15 +70,13 @@ function buildEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnaps
 
 function getEnemyWaveStateSnapshot(
   state: EnemyWaveState,
-  dirty: EnemyWaveDirtyFlags,
   cache: EnemyWaveSnapshotCache,
 ): EnemyWaveStateSnapshot {
-  if (cache.snapshot !== null && !dirty.snapshot) {
+  if (cache.snapshot !== null) {
     return cache.snapshot;
   }
 
   cache.snapshot = buildEnemyWaveStateSnapshot(state);
-  dirty.snapshot = false;
   return cache.snapshot;
 }
 
@@ -92,31 +90,35 @@ function getRemainingEnemiesCount(state: EnemyWaveState) {
     }
   }
 
+  for (const group of state.currentWave?.groups ?? []) {
+    enemiesLeft += group.state.activeAmount;
+  }
+
   return enemiesLeft;
 }
 
-function dequeueNextWave(state: EnemyWaveState, dirty: EnemyWaveDirtyFlags): void {
+function dequeueNextWave(state: EnemyWaveState, cache: EnemyWaveSnapshotCache): void {
   const next = state.queue.dequeue();
   if (next === null) return;
 
   state.currentWave = next;
-  dirty.snapshot = true;
+  cache.invalidate();
 }
 
-function clearCurrentWave(state: EnemyWaveState, dirty: EnemyWaveDirtyFlags): void {
+function clearCurrentWave(state: EnemyWaveState, cache: EnemyWaveSnapshotCache): void {
   if (state.currentWave === null) return;
 
   state.currentWave = null;
-  dirty.snapshot = true;
+  cache.invalidate();
 }
 
 function step(
   state: EnemyWaveState,
+  cache: EnemyWaveSnapshotCache,
   dtMs: number,
-  dirty: EnemyWaveDirtyFlags,
 ): EnemyWaveStepResult {
   if (state.currentWave === null) {
-    dequeueNextWave(state, dirty);
+    dequeueNextWave(state, cache);
   }
 
   if (state.currentWave === null) {
@@ -132,6 +134,7 @@ function step(
     hasAliveEnemies = true;
     const enemy = group.enemy;
     group.state.attackTimerMs += dtMs;
+    // TODO: defer invalidate snapshot cache for attackTimerMs
     let incomingDamage = 0;
 
     while (group.state.attackTimerMs >= enemy.attackFrequencyMs) {
@@ -146,14 +149,12 @@ function step(
         amount: incomingDamage,
         kind: 'attack',
       });
-
-      dirty.snapshot = true;
     }
   }
 
   if (!hasAliveEnemies) {
     // TODO: Transfer current wave to another queue for results later
-    clearCurrentWave(state, dirty);
+    clearCurrentWave(state, cache);
   }
 
   return { manifests };
@@ -161,6 +162,7 @@ function step(
 
 function applyIncomingDamageToCurrentWave(
   state: EnemyWaveState,
+  cache: EnemyWaveSnapshotCache,
   manifests: ResolvedDamageManifest[],
 ): void {
   if (manifests.length === 0) return;
@@ -182,22 +184,20 @@ function applyIncomingDamageToCurrentWave(
     if (!group) continue;
 
     group.state.hp -= incomingDamage;
+    cache.invalidate();
   }
 }
 
 export function createEnemyWaveController(): EnemyWaveController {
   const state = createEnemyWaveState();
-  const dirty: EnemyWaveDirtyFlags = { snapshot: true };
-  const cache: EnemyWaveSnapshotCache = {
-    snapshot: null,
-  };
+  const cache: EnemyWaveSnapshotCache = createSnapshotCache();
 
   return {
-    buildEnemyWave: (waveId) => buildEnemyWave(state, dirty, waveId),
-    getEnemyWaveStateSnapshot: () => getEnemyWaveStateSnapshot(state, dirty, cache),
+    buildEnemyWave: (waveId) => buildEnemyWave(state, waveId, cache),
+    getEnemyWaveStateSnapshot: () => getEnemyWaveStateSnapshot(state, cache),
     getRemainingEnemiesCount: () => getRemainingEnemiesCount(state),
-    step: (dtMs) => step(state, dtMs, dirty),
+    step: (dtMs) => step(state, cache, dtMs),
     applyIncomingDamageToCurrentWave: (manifests) =>
-      applyIncomingDamageToCurrentWave(state, manifests),
+      applyIncomingDamageToCurrentWave(state, cache, manifests),
   };
 }

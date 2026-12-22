@@ -40,6 +40,17 @@ export function composeGameSession({
     }
   };
 
+  const maybePublish = (next: GameStateSnapshot) => {
+    if (
+      latestSnapshot.enemyWave === next.enemyWave &&
+      latestSnapshot.phase === next.phase &&
+      latestSnapshot.vitals === next.vitals
+    )
+      return;
+
+    publish(next);
+  };
+
   const gameLoopController = createGameLoopController({
     requestFrame,
     cancelFrame,
@@ -61,7 +72,7 @@ export function composeGameSession({
         enemiesLeftInQueue: enemyWaveController.getRemainingEnemiesCount(),
       });
 
-      publish(buildGameSnapshot());
+      maybePublish(buildGameSnapshot());
     },
   });
 
@@ -71,7 +82,7 @@ export function composeGameSession({
     gameLoopController,
     gamePhaseController,
     notifyGameStateChange() {
-      publish(buildGameSnapshot());
+      maybePublish(buildGameSnapshot());
     },
   });
 

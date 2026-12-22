@@ -2,16 +2,11 @@ import type {
   DamageManifest,
   ResolvedDamageManifest,
 } from './common/damage-manifest.types'; // Note: verify 'damange' spelling if your file is 'damage-manifest.types'
+import type { StateSnapshotCache } from './common/snapshot-cache';
 import type { Queue, QueueSnapshot } from './data-structure/queue.types';
 import type { Enemy } from './entity/enemy';
 
-export type EnemyWaveDirtyFlags = {
-  snapshot: boolean;
-};
-
-export type EnemyWaveSnapshotCache = {
-  snapshot: EnemyWaveStateSnapshot | null;
-};
+export type EnemyWaveSnapshotCache = StateSnapshotCache<EnemyWaveStateSnapshot>;
 
 // #region Enemy and Group Models
 

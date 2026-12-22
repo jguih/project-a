@@ -1,4 +1,5 @@
 import type { ResolvedDamageManifest } from './common/damage-manifest.types';
+import { createSnapshotCache } from './common/snapshot-cache';
 import {
   type CreateVitalsControllerParams,
   type HpState,
@@ -9,6 +10,7 @@ import {
   type VitalsController,
   type VitalsState,
   type VitalsStateSnapshot,
+  type VitalsStateSnapshotCache,
 } from './vitals.types';
 
 //#region static system vitals params
@@ -65,20 +67,22 @@ function createHpState(init: InitHpStateArgs = {}): HpState {
   };
 }
 
-export function createVitalsState(overrides: InitVitalsState = {}): VitalsState {
+function createVitalsState(overrides: InitVitalsState = {}): VitalsState {
   return {
     shield: createShieldState(overrides.shield),
     hp: createHpState(overrides.hp),
   };
 }
 
-function resetVitalsState(state: VitalsState) {
+function resetVitalsState(state: VitalsState, cache: VitalsStateSnapshotCache) {
   state.shield = createShieldState();
   state.hp = createHpState();
+  cache.invalidate();
 }
 
-export function applyIncomingDamage(
+function applyIncomingDamage(
   state: VitalsState,
+  cache: VitalsStateSnapshotCache,
   manifests: ResolvedDamageManifest[],
 ): void {
   if (state.hp.value <= 0 || manifests.length <= 0) return;
@@ -97,17 +101,29 @@ export function applyIncomingDamage(
   if (overflow > 0) {
     state.hp.sub(overflow);
   }
+
+  cache.invalidate();
 }
 
-export function healHp(state: VitalsState, amount: number): void {
+function healHp(
+  state: VitalsState,
+  cache: VitalsStateSnapshotCache,
+  amount: number,
+): void {
   state.hp.add(amount);
+  cache.invalidate();
 }
 
-export function recoverShield(state: VitalsState, amount: number): void {
+function recoverShield(
+  state: VitalsState,
+  cache: VitalsStateSnapshotCache,
+  amount: number,
+): void {
   state.shield.add(amount);
+  cache.invalidate();
 }
 
-export function getVitalsSnapshot(state: VitalsState): VitalsStateSnapshot {
+function buildVitalsStateSnapshot(state: VitalsState): VitalsStateSnapshot {
   return {
     shield: state.shield.value,
     maxShield: state.shield.maxValue,
@@ -116,17 +132,30 @@ export function getVitalsSnapshot(state: VitalsState): VitalsStateSnapshot {
   };
 }
 
+function getVitalsSnapshot(
+  state: VitalsState,
+  cache: VitalsStateSnapshotCache,
+): VitalsStateSnapshot {
+  if (cache.snapshot !== null) {
+    return cache.snapshot;
+  }
+
+  cache.snapshot = buildVitalsStateSnapshot(state);
+  return cache.snapshot;
+}
+
 export function createVitalsController(
   params: CreateVitalsControllerParams = {},
 ): VitalsController {
   const state = createVitalsState({ ...params.initialState });
+  const cache: VitalsStateSnapshotCache = createSnapshotCache()
 
   return {
-    applyIncomingDamage: (manifests) => applyIncomingDamage(state, manifests),
-    heal: (amount) => healHp(state, amount),
-    recoverShield: (amount) => recoverShield(state, amount),
-    getVitalsStateSnapshot: () => getVitalsSnapshot(state),
-    reset: () => resetVitalsState(state),
+    applyIncomingDamage: (manifests) => applyIncomingDamage(state, cache, manifests),
+    heal: (amount) => healHp(state, cache, amount),
+    recoverShield: (amount) => recoverShield(state, cache, amount),
+    getVitalsStateSnapshot: () => getVitalsSnapshot(state, cache),
+    reset: () => resetVitalsState(state, cache),
     isAlive: () => state.hp.value > 0,
   };
 }
