@@ -36,10 +36,12 @@
       <legend>Stats</legend>
       <p class="text-truncate">[$S] x250</p>
       <p class="text-truncate">
-        [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield} [{'█'.repeat(16)}]
+        [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
+        {gameState.vitals.lastShieldDt}
       </p>
       <p class="text">
-        [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp} [{'█'.repeat(16)}]
+        [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
+        {gameState.vitals.lastHpDt}
       </p>
     </fieldset>
   </section>

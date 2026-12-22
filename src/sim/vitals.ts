@@ -1,12 +1,8 @@
 import type { ResolvedDamageManifest } from './common/damage-manifest.types';
+import { createResourcePool } from './common/resource-pool';
 import { createSnapshotCache } from './common/snapshot-cache';
 import {
   type CreateVitalsControllerParams,
-  type HpState,
-  type InitHpStateArgs,
-  type InitShieldStateArgs,
-  type InitVitalsState,
-  type ShieldState,
   type VitalsController,
   type VitalsState,
   type VitalsStateSnapshot,
@@ -15,68 +11,32 @@ import {
 
 //#region static system vitals params
 
-const DEFAULT_SHIELD_VALUE: number = 10000;
-const DEFAULT_MAX_SHIELD_VALUE: number = 10000;
+const INITIAL_SHIELD_VALUE: number = 10000;
+const INITIAL_MAX_SHIELD_VALUE: number = 10000;
 
-const DEFAULT_HP_VALUE: number = 5000;
-const DEFAULT_MAX_HP_VALUE: number = 5000;
+const INITIAL_HP_VALUE: number = 5000;
+const INITIAL_MAX_HP_VALUE: number = 5000;
 
 //#endregion
 
-function createShieldState(init: InitShieldStateArgs = {}): ShieldState {
-  let value: number = init.value ?? DEFAULT_SHIELD_VALUE;
-  let maxValue: number = init.maxValue ?? DEFAULT_MAX_SHIELD_VALUE;
-
+function createVitalsState(): VitalsState {
   return {
-    get value() {
-      return value;
-    },
-    get maxValue() {
-      return maxValue;
-    },
-    add(amount) {
-      if (amount <= 0) return;
-      value = Math.min(maxValue, value + amount);
-    },
-    sub(amount) {
-      if (amount <= 0) return;
-      value = Math.max(0, value - amount);
-    },
-  };
-}
-
-function createHpState(init: InitHpStateArgs = {}): HpState {
-  let value: number = init.value ?? DEFAULT_HP_VALUE;
-  let maxValue: number = init.maxValue ?? DEFAULT_MAX_HP_VALUE;
-
-  return {
-    get value() {
-      return value;
-    },
-    get maxValue() {
-      return maxValue;
-    },
-    add(amount) {
-      if (amount <= 0) return;
-      value = Math.min(maxValue, value + amount);
-    },
-    sub(amount) {
-      if (amount <= 0) return;
-      value = Math.max(0, value - amount);
-    },
-  };
-}
-
-function createVitalsState(overrides: InitVitalsState = {}): VitalsState {
-  return {
-    shield: createShieldState(overrides.shield),
-    hp: createHpState(overrides.hp),
+    shield: createResourcePool({
+      init: { value: INITIAL_SHIELD_VALUE, maxValue: INITIAL_MAX_SHIELD_VALUE },
+    }),
+    hp: createResourcePool({
+      init: { value: INITIAL_HP_VALUE, maxValue: INITIAL_MAX_HP_VALUE },
+    }),
   };
 }
 
 function resetVitalsState(state: VitalsState, cache: VitalsStateSnapshotCache) {
-  state.shield = createShieldState();
-  state.hp = createHpState();
+  state.shield = createResourcePool({
+    init: { value: INITIAL_SHIELD_VALUE, maxValue: INITIAL_MAX_SHIELD_VALUE },
+  });
+  state.hp = createResourcePool({
+    init: { value: INITIAL_HP_VALUE, maxValue: INITIAL_MAX_HP_VALUE },
+  });
   cache.invalidate();
 }
 
@@ -126,8 +86,10 @@ function recoverShield(
 function buildVitalsStateSnapshot(state: VitalsState): VitalsStateSnapshot {
   return {
     shield: state.shield.value,
+    lastShieldDt: state.shield.lastValueDt,
     maxShield: state.shield.maxValue,
     hp: state.hp.value,
+    lastHpDt: state.hp.lastValueDt,
     maxHp: state.hp.maxValue,
   };
 }
@@ -147,8 +109,8 @@ function getVitalsSnapshot(
 export function createVitalsController(
   params: CreateVitalsControllerParams = {},
 ): VitalsController {
-  const state = createVitalsState({ ...params.initialState });
-  const cache: VitalsStateSnapshotCache = createSnapshotCache()
+  const state = createVitalsState();
+  const cache: VitalsStateSnapshotCache = createSnapshotCache();
 
   return {
     applyIncomingDamage: (manifests) => applyIncomingDamage(state, cache, manifests),

@@ -1,23 +1,15 @@
 import type { ResolvedDamageManifest } from './common/damage-manifest.types';
+import type { ResourcePool } from './common/resource-pool';
 import type { StateSnapshotCache } from './common/snapshot-cache';
 
-export type VitalsStateSnapshotCache = StateSnapshotCache<VitalsStateSnapshot>
+export type VitalsStateSnapshotCache = StateSnapshotCache<VitalsStateSnapshot>;
 
 // #region Shield
 
 /**
  * State contract for a mutable shield pool with current and maximum bounds.
  */
-export interface ShieldState {
-  /** Current shield value. */
-  get value(): number;
-  /** Maximum shield capacity. */
-  get maxValue(): number;
-  /** Increases shield value. */
-  add(amount: number): void;
-  /** Decreases shield value. */
-  sub(amount: number): void;
-}
+export interface ShieldState extends ResourcePool {}
 
 /**
  * Optional initial values used when constructing a {@link ShieldState}.
@@ -36,16 +28,7 @@ export type InitShieldStateArgs = {
 /**
  * State contract for a mutable health (HP) pool with current and maximum bounds.
  */
-export interface HpState {
-  /** Current HP value. */
-  get value(): number;
-  /** Maximum HP capacity. */
-  get maxValue(): number;
-  /** Increases HP value. */
-  add(amount: number): void;
-  /** Decreases HP value. */
-  sub(amount: number): void;
-}
+export interface HpState extends ResourcePool {}
 
 /**
  * Optional initial values used when constructing an {@link HpState}.
@@ -87,10 +70,12 @@ export type InitVitalsState = {
 export interface VitalsStateSnapshot extends Readonly<{
   /** Current shield value. */
   shield: number;
+  lastShieldDt: number | null;
   /** Maximum shield value. */
   maxShield: number;
   /** Current HP value. */
   hp: number;
+  lastHpDt: number | null;
   /** Maximum HP value. */
   maxHp: number;
 }> {}
