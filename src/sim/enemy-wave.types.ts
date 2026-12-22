@@ -23,11 +23,20 @@ export interface Enemy {
 /**
  * Spawning batch pairing an {@link Enemy} archetype with a count.
  */
-export type EnemyGroup = {
+export type EnemyGroupDefinition = Readonly<{
   /** Number of enemies to spawn for this group. */
   amount: Readonly<number>;
   /** Enemy archetype to instantiate */
   enemy: Readonly<Enemy>;
+}>;
+
+export type EnemyGroupId = string;
+
+/**
+ * Run-time version of {@link EnemyGroupDefinition}
+ */
+export type EnemyGroup = EnemyGroupDefinition & {
+  id: EnemyGroupId;
   /**
    * Accumulated time in milliseconds since this enemy group last attack.
    *
@@ -38,10 +47,15 @@ export type EnemyGroup = {
   activeAmount: number;
 };
 
+export type EnemyWaveId = string;
+
 /**
  * Collection of distinct {@link EnemyGroup} entries that spawn together as one wave.
  */
-export type EnemyWave = Array<EnemyGroup>;
+export type EnemyWave = {
+  groups: Array<EnemyGroup>;
+  id: EnemyWaveId;
+};
 
 /**
  * FIFO queue of pending {@link EnemyWave} batches awaiting dispatch.
@@ -104,7 +118,7 @@ export type EnemyWaveStepResult = Readonly<{
  */
 export interface EnemyWaveController {
   /** Creates a new {@link EnemyWaveBuilder} bound to this controller's wave queue. */
-  buildEnemyWave: () => EnemyWaveBuilder;
+  buildEnemyWave: (waveId: EnemyWaveId) => EnemyWaveBuilder;
   /** Returns an immutable {@link EnemyWaveStateSnapshot} of the current wave state. */
   getEnemyWaveStateSnapshot: () => EnemyWaveStateSnapshot;
   /** Returns total number of enemies left in queue. */

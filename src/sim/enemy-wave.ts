@@ -6,6 +6,7 @@ import { buildQueue } from './data-structure/queue';
 import type {
   EnemyWaveBuilder,
   EnemyWaveController,
+  EnemyWaveId,
   EnemyWaveState,
   EnemyWaveStateSnapshot,
   EnemyWaveStepResult,
@@ -19,19 +20,22 @@ function createEnemyWaveState(): EnemyWaveState {
   };
 }
 
-function buildEnemyWave(state: EnemyWaveState): EnemyWaveBuilder {
+function buildEnemyWave(state: EnemyWaveState, waveId: EnemyWaveId): EnemyWaveBuilder {
   let draft: WaveDraft = {
-    wave: [],
+    wave: {
+      groups: [],
+      id: waveId,
+    },
     status: 'draft',
   };
 
   const builder: EnemyWaveBuilder = {
     group(newGroup) {
-      if (draft.status === 'draft') draft.wave.push(newGroup);
+      if (draft.status === 'draft') draft.wave.groups.push(newGroup);
       return builder;
     },
     enqueue() {
-      if (draft.status === 'draft' && draft.wave.length > 0) {
+      if (draft.status === 'draft' && draft.wave.groups.length > 0) {
         state.queue.enqueue(draft.wave);
         draft = { status: 'enqueued' };
       }
@@ -52,7 +56,7 @@ function getRemainingEnemiesCount(state: EnemyWaveState) {
   let enemiesLeft = 0;
 
   for (const node of queue.nodes) {
-    for (const group of node.data) {
+    for (const group of node.data.groups) {
       enemiesLeft += group.activeAmount;
     }
   }
@@ -65,19 +69,20 @@ function step(state: EnemyWaveState, dtMs: number): EnemyWaveStepResult {
     state.currentWave = state.queue.dequeue();
   }
 
-  if (state.currentWave === null)
+  if (state.currentWave === null) {
     return Object.freeze({ incomingDamage: 0, manifests: [] } as EnemyWaveStepResult);
+  }
 
   let hasAliveEnemies = false;
-  let incomingDamage = 0;
   const manifests: DamageManifest[] = [];
 
-  for (const group of state.currentWave) {
+  for (const group of state.currentWave.groups) {
     if (group.activeAmount <= 0) continue;
 
     hasAliveEnemies = true;
     const enemy = group.enemy;
     group.attackTimerMs += dtMs;
+    let incomingDamage = 0;
 
     while (group.attackTimerMs >= enemy.attackFrequencyMs) {
       group.attackTimerMs -= enemy.attackFrequencyMs;
@@ -86,7 +91,7 @@ function step(state: EnemyWaveState, dtMs: number): EnemyWaveStepResult {
 
     if (incomingDamage > 0) {
       manifests.push({
-        from: { side: 'enemy' },
+        from: { side: 'enemy', groupId: group.id, waveId: state.currentWave.id },
         to: { side: 'player' },
         amount: incomingDamage,
         kind: 'attack',
@@ -111,14 +116,13 @@ function applyIncomingDamageToCurrentWave(manifests: ResolvedDamageManifest[]): 
   }
 
   // TODO: apply incoming damage
-  console.warn('Damage to be applied to current enemy group: ', incomingDamage);
 }
 
 export function createEnemyWaveController(): EnemyWaveController {
   const state = createEnemyWaveState();
 
   return {
-    buildEnemyWave: () => buildEnemyWave(state),
+    buildEnemyWave: (waveId) => buildEnemyWave(state, waveId),
     getEnemyWaveStateSnapshot: () => getEnemyWaveStateSnapshot(state),
     getRemainingEnemiesCount: () => getRemainingEnemiesCount(state),
     step: (dtMs) => step(state, dtMs),

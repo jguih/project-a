@@ -1,9 +1,9 @@
-import type { EnemyGroup } from '../enemy-wave.types';
+import type { EnemyGroupDefinition } from '../enemy-wave.types';
 import type { RegionId } from './region';
 
 export type Zone = {
   regionId: RegionId;
-  enemies: Array<EnemyGroup | Array<EnemyGroup>>;
+  enemies: Array<EnemyGroupDefinition | Array<EnemyGroupDefinition>>;
 };
 
 export type Region = { name: string };

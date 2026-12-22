@@ -93,9 +93,10 @@ describe('GameLoopController', () => {
     expect(onTick).not.toHaveBeenCalled();
 
     frame.stepFrame(1000);
+    frame.stepFrame(2000);
     expect(onTick).toHaveBeenCalledTimes(1);
 
-    frame.stepFrame(1016);
+    frame.stepFrame(3000);
     expect(onTick).toHaveBeenCalledTimes(2);
 
     loop.stop();

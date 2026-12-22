@@ -1,4 +1,7 @@
-type DamageActor = { side: 'player' } | { side: 'enemy' };
+import type { EnemyGroupId, EnemyWaveId } from '../enemy-wave.types';
+
+type DamageActor =
+  { side: 'player' } | { side: 'enemy'; groupId: EnemyGroupId; waveId: EnemyWaveId };
 
 export type DamageManifest = Readonly<{
   from: DamageActor;

@@ -73,5 +73,8 @@ export function buildQueue<T>(): Queue<T> {
         isEmpty: isEmpty(),
       };
     },
+    size() {
+      return size;
+    },
   };
 }

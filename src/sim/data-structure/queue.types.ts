@@ -22,6 +22,7 @@ export interface Queue<T> {
   dequeue(): T | null;
   isEmpty(): boolean;
   getSnapshot(): QueueSnapshot<T>;
+  size(): number;
 }
 
 export interface QueueSnapshot<T> {

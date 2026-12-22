@@ -18,7 +18,14 @@ describe('VitalsController', () => {
     });
 
     // Act
-    vitals.applyIncomingDamage(65);
+    vitals.applyIncomingDamage([
+      {
+        from: { side: 'enemy', groupId: 'gp1', waveId: 'wv1' },
+        kind: 'attack',
+        resolvedAmount: 65,
+        to: { side: 'player' },
+      },
+    ]);
 
     // Assert
     const snapshot = vitals.getVitalsStateSnapshot();
@@ -46,7 +53,14 @@ describe('VitalsController', () => {
 
       // Act
       const beforeSnapshot = vitals.getVitalsStateSnapshot();
-      vitals.applyIncomingDamage(amount);
+      vitals.applyIncomingDamage([
+        {
+          from: { side: 'enemy', groupId: 'gp1', waveId: 'wv1' },
+          kind: 'attack',
+          resolvedAmount: amount,
+          to: { side: 'player' },
+        },
+      ]);
       const afterSnapshot = vitals.getVitalsStateSnapshot();
 
       // Assert
