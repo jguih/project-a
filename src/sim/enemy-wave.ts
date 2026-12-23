@@ -34,6 +34,10 @@ function shouldIgnoreManifest(manifest: ResolvedDamageManifest): boolean {
   return manifest.to.side !== 'enemy' || manifest.resolvedAmount <= 0;
 }
 
+function computeOutgoingDamage(group: Readonly<EnemyGroup>): number {
+  return group.enemy.baseDamage * group.state.activeAmount;
+}
+
 // #endregion
 
 function createEnemyWaveState(): EnemyWaveState {
@@ -163,24 +167,21 @@ function step(
     if (group.state.activeAmount <= 0) continue;
 
     hasAliveEnemies = true;
-    const enemy = group.enemy;
     group.state.attackTimerMs += dtMs;
     // TODO: defer invalidate snapshot cache for attackTimerMs
-    let incomingDamage = 0;
+    let outgoingDamage = 0;
 
-    while (group.state.attackTimerMs >= enemy.attackFrequencyMs) {
-      group.state.attackTimerMs -= enemy.attackFrequencyMs;
-      incomingDamage += enemy.baseDamage * group.state.activeAmount;
+    while (group.state.attackTimerMs >= group.enemy.attackFrequencyMs) {
+      group.state.attackTimerMs -= group.enemy.attackFrequencyMs;
+      outgoingDamage += computeOutgoingDamage(group);
     }
 
-    if (incomingDamage > 0) {
-      manifests.push({
-        from: { side: 'enemy', groupId: group.id, waveId: state.currentWave.id },
-        to: { side: 'player' },
-        amount: incomingDamage,
-        kind: 'attack',
-      });
-    }
+    manifests.push({
+      from: { side: 'enemy', groupId: group.id, waveId: state.currentWave.id },
+      to: { side: 'player' },
+      amount: outgoingDamage,
+      kind: 'attack',
+    });
   }
 
   if (!hasAliveEnemies) {

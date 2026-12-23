@@ -148,9 +148,6 @@ export type EnemyWaveStepResult = Readonly<{
 
 /**
  * Orchestration boundary for constructing waves, advancing combat ticks, and inspecting state.
- *
- * Tests rely on this contract for FIFO ordering, unique node IDs, snapshot immutability,
- * and state isolation across independent controller instances.
  */
 export interface EnemyWaveController {
   /**

@@ -8,6 +8,10 @@ type LoadZoneEnemiesFnArgs = {
   zoneRegistry: ZoneRegistry;
 };
 
+function buildWaveId(zoneId: ZoneId, waveIndex: number) {
+  return `z[${zoneId}]:i[${waveIndex}]`;
+}
+
 export function loadZoneEnemies(
   zoneId: ZoneId,
   { enemyWaveController, zoneRegistry }: LoadZoneEnemiesFnArgs,
@@ -18,7 +22,7 @@ export function loadZoneEnemies(
   loadEnemyWave(zoneId, zone.enemies, { enemyWaveController });
 }
 
-export function loadEnemyWave(
+ function loadEnemyWave(
   zoneId: ZoneId,
   groups: Array<EnemyGroupDefinition | Array<EnemyGroupDefinition>>,
   { enemyWaveController }: { enemyWaveController: EnemyWaveController },
@@ -26,7 +30,7 @@ export function loadEnemyWave(
   let waveIndex = 0;
 
   for (const wave of groups) {
-    const waveId = `z[${zoneId}]:i[${waveIndex}]`;
+    const waveId = buildWaveId(zoneId, waveIndex);
     let groupIndex = 0;
 
     if (Array.isArray(wave)) {
