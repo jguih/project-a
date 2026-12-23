@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import EnemyGroupAttackTimer from './lib/components/EnemyGroupAttackTimer.svelte';
   import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
   import Shield from './lib/components/Shield.svelte';
   import type { QueueNodeSnapshot } from './sim/data-structure/queue.types';
@@ -57,7 +58,7 @@
       <legend>Stats</legend>
       <p class="text-truncate">[$S] x250</p>
       <p class="text-truncate">
-        [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}{' '}
+        [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
         {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
           <FloatingIndicator text={damageEvent.resolvedAmount} />
         {/each}
@@ -80,7 +81,10 @@
         {#each gameState.enemyWave.currentWave.groups as group (group.id)}
           <li>
             [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp}/{group
-              .state.maxHp}
+              .state.maxHp}HP <EnemyGroupAttackTimer
+              attackTimerMs={group.state.attackTimerMs}
+              attackFrequencyMs={group.enemy.attackFrequencyMs}
+            />
           </li>
         {/each}
       </ol>
@@ -90,7 +94,7 @@
         {#each wave.data.groups as group (group.id)}
           <li>
             [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp}/{group
-              .state.maxHp}
+              .state.maxHp}HP
           </li>
         {/each}
       </ol>

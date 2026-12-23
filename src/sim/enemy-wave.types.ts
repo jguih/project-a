@@ -93,6 +93,12 @@ export type EnemyWaveState = {
   queue: EnemyWaveQueue;
   /** Wave currently engaged in combat, or `null` when no wave is active. */
   currentWave: EnemyWave | null;
+  /**
+   * Accumulated elapsed time in milliseconds since a wave last attacked. Used to invalidate snapshot's cache when it crosses a certain value.
+   *
+   * @default 0
+   */
+  attackTimerThresholdMs: number;
 };
 
 /**

@@ -80,7 +80,9 @@ function beginUpgrade(state: GamePhaseState, cache: GamePhaseStateSnapshotCache)
 }
 
 function isCombatActive(state: GamePhaseState): boolean {
-  return state.phase.current === 'in-combat';
+  return (
+    state.phase.current === 'in-combat' && state.phase.combatSubphase === 'running'
+  );
 }
 
 function evaluateStateTransition(

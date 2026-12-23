@@ -8,12 +8,12 @@ const ZONES = [
     enemies: [
       { amount: 4, enemy: ENEMY.ZMB },
       [
-        { amount: 5, enemy: ENEMY.ZMB },
+        { amount: 2, enemy: ENEMY.ZMB },
         { amount: 2, enemy: ENEMY.SKL },
       ],
       [
-        { amount: 5, enemy: ENEMY.ZMB },
-        { amount: 5, enemy: ENEMY.SKL },
+        { amount: 4, enemy: ENEMY.ZMB },
+        { amount: 4, enemy: ENEMY.SKL },
       ],
     ],
   },

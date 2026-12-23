@@ -44,6 +44,7 @@ function createEnemyWaveState(): EnemyWaveState {
   return {
     queue: buildQueue(),
     currentWave: null,
+    attackTimerThresholdMs: 0,
   };
 }
 
@@ -165,6 +166,7 @@ function step(
 
   for (const group of state.currentWave.groups) {
     if (group.state.activeAmount <= 0) continue;
+    if (group.enemy.attackFrequencyMs <= 0) continue;
 
     hasAliveEnemies = true;
     group.state.attackTimerMs += dtMs;
@@ -176,17 +178,26 @@ function step(
       outgoingDamage += computeOutgoingDamage(group);
     }
 
-    manifests.push({
-      from: { side: 'enemy', groupId: group.id, waveId: state.currentWave.id },
-      to: { side: 'player' },
-      amount: outgoingDamage,
-      kind: 'attack',
-    });
+    if (outgoingDamage > 0) {
+      manifests.push({
+        from: { side: 'enemy', groupId: group.id, waveId: state.currentWave.id },
+        to: { side: 'player' },
+        amount: outgoingDamage,
+        kind: 'attack',
+      });
+    }
   }
 
   if (!hasAliveEnemies) {
     // TODO: Transfer current wave to another queue for results later
     clearCurrentWave(state, cache);
+  } else {
+    state.attackTimerThresholdMs += dtMs;
+
+    if (state.attackTimerThresholdMs >= 100) {
+      state.attackTimerThresholdMs = 0;
+      cache.invalidate();
+    }
   }
 
   return { manifests };
