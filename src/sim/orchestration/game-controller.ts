@@ -1,6 +1,6 @@
 import { zoneRegistry } from '../areas/zone';
 import type { GameController, GameControllerParams } from './game-controller.types';
-import { loadZoneEnemies } from './load-zone-enemies';
+import { loadZoneEnemies } from './zone-enemies-loader';
 
 export function createGameController({
   gamePhaseController,

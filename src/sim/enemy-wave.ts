@@ -2,10 +2,11 @@ import type {
   DamageManifest,
   ResolvedDamageManifest,
 } from './common/damage-manifest.types';
+import { atLeast, atMost } from './common/math';
 import { createSnapshotCache } from './common/snapshot-cache';
 import { buildQueue } from './data-structure/queue';
 import type {
-  EnemyGroupId,
+  EnemyGroup,
   EnemyWaveBuilder,
   EnemyWaveController,
   EnemyWaveId,
@@ -15,6 +16,25 @@ import type {
   EnemyWaveStepResult,
   WaveDraft,
 } from './enemy-wave.types';
+
+// #region: Rules
+
+/** Computes the current active amount of enemies for a group */
+function computeGroupActiveAmount(
+  groupHp: number,
+  groupEnemyBaseHp: number,
+  maxAmount: number,
+): number {
+  const safeBaseHp = atLeast(groupEnemyBaseHp, 1);
+  const rawCount = Math.ceil(groupHp / groupEnemyBaseHp);
+  return atMost(rawCount, maxAmount);
+}
+
+function shouldIgnoreManifest(manifest: ResolvedDamageManifest): boolean {
+  return manifest.to.side !== 'enemy' || manifest.resolvedAmount <= 0;
+}
+
+// #endregion
 
 function createEnemyWaveState(): EnemyWaveState {
   return {
@@ -112,6 +132,17 @@ function clearCurrentWave(state: EnemyWaveState, cache: EnemyWaveSnapshotCache):
   cache.invalidate();
 }
 
+function getGroupFromManifest(
+  state: EnemyWaveState,
+  manifest: ResolvedDamageManifest,
+): EnemyGroup | null {
+  const groupId = manifest.to.side === 'enemy' ? manifest.to.groupId : null;
+  if (!groupId) return null;
+
+  const group = state.currentWave?.groups.find((g) => g.id === groupId);
+  return group ?? null;
+}
+
 function step(
   state: EnemyWaveState,
   cache: EnemyWaveSnapshotCache,
@@ -167,30 +198,21 @@ function applyIncomingDamageToCurrentWave(
 ): void {
   if (manifests.length === 0) return;
 
-  const incomingDamagePerGroup = new Map<EnemyGroupId, number>();
-
   for (const manifest of manifests) {
-    if (manifest.to.side !== 'enemy' || manifest.resolvedAmount <= 0) continue;
-    const groupId = manifest.to.groupId;
+    if (shouldIgnoreManifest(manifest)) continue;
 
-    incomingDamagePerGroup.set(
-      groupId,
-      (incomingDamagePerGroup.get(groupId) ?? 0) + manifest.resolvedAmount,
+    const group = getGroupFromManifest(state, manifest);
+    if (!group) continue;
+
+    group.state.hp = Math.max(0, group.state.hp - manifest.resolvedAmount);
+    group.state.activeAmount = computeGroupActiveAmount(
+      group.state.hp,
+      group.enemy.baseHp,
+      group.amount,
     );
   }
 
-  for (const [groupId, incomingDamage] of incomingDamagePerGroup) {
-    const group = state.currentWave?.groups.find((g) => g.id === groupId);
-    if (!group) continue;
-
-    group.state.hp = Math.max(0, group.state.hp - incomingDamage);
-    group.state.activeAmount = Math.ceil(Math.max(
-      0,
-      group.state.hp / Math.max(group.enemy.baseHp, 1),
-    ))
-
-    cache.invalidate();
-  }
+  cache.invalidate();
 }
 
 export function createEnemyWaveController(): EnemyWaveController {
