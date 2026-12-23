@@ -6,14 +6,14 @@ const ZONES = [
     id: 'zone1',
     regionId: 'region1',
     enemies: [
-      { amount: 20, enemy: ENEMY.ZMB },
+      { amount: 4, enemy: ENEMY.ZMB },
       [
-        { amount: 10, enemy: ENEMY.ZMB },
-        { amount: 5, enemy: ENEMY.SKL },
+        { amount: 5, enemy: ENEMY.ZMB },
+        { amount: 2, enemy: ENEMY.SKL },
       ],
       [
-        { amount: 15, enemy: ENEMY.ZMB },
-        { amount: 10, enemy: ENEMY.SKL },
+        { amount: 5, enemy: ENEMY.ZMB },
+        { amount: 5, enemy: ENEMY.SKL },
       ],
     ],
   },

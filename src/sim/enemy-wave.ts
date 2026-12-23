@@ -26,7 +26,7 @@ function computeGroupActiveAmount(
   maxAmount: number,
 ): number {
   const safeBaseHp = atLeast(groupEnemyBaseHp, 1);
-  const rawCount = Math.ceil(groupHp / groupEnemyBaseHp);
+  const rawCount = Math.ceil(groupHp / safeBaseHp);
   return atMost(rawCount, maxAmount);
 }
 

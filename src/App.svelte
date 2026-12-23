@@ -14,6 +14,21 @@
   let enemyWaves: QueueNodeSnapshot<EnemyWave>[] = $derived(
     gameState.enemyWave.queue.nodes,
   );
+  let vitalsDamageEvents = $derived.by(() => {
+    const damageEvents = gameState.vitals.recentDamageEvents.nodes.map((n) => n.data);
+    const toShield = [];
+    const toHp = [];
+
+    for (const event of damageEvents) {
+      if (event.target === 'shield') toShield.push(event);
+      else toHp.push(event);
+    }
+
+    return {
+      toShield,
+      toHp,
+    };
+  });
 
   function prepareCombat() {
     gameController.prepareCombat('zone1');
@@ -29,7 +44,12 @@
 <main>
   <header>
     <span class="text-truncate title">PROJECT A</span>
-    <span class="text-truncate meta">Last Run 18.4s</span>
+    <span class="text-truncate meta">
+      PHASE: {gameState.phase.phase.current}{gameState.phase.phase.current ===
+      'in-combat'
+        ? `/${gameState.phase.phase.combatSubphase}`
+        : ''}
+    </span>
   </header>
   <section class="vitals">
     <fieldset>
@@ -37,11 +57,15 @@
       <p class="text-truncate">[$S] x250</p>
       <p class="text-truncate">
         [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
-        {gameState.vitals.lastShieldDt}
+        {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
+          <span>{damageEvent.resolvedAmount}</span>
+        {/each}
       </p>
       <p class="text">
         [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
-        {gameState.vitals.lastHpDt}
+        {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
+          <span>{damageEvent.resolvedAmount}</span>
+        {/each}
       </p>
     </fieldset>
   </section>

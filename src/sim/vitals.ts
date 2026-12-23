@@ -17,11 +17,11 @@ import {
 
 //#region static system vitals params
 
-const INITIAL_SHIELD_VALUE: number = 10000;
-const INITIAL_MAX_SHIELD_VALUE: number = 10000;
+const INITIAL_SHIELD_VALUE: number = 200;
+const INITIAL_MAX_SHIELD_VALUE: number = 200;
 
-const INITIAL_HP_VALUE: number = 5000;
-const INITIAL_MAX_HP_VALUE: number = 5000;
+const INITIAL_HP_VALUE: number = 50;
+const INITIAL_MAX_HP_VALUE: number = 50;
 
 const MAX_RECENT_DAMAGE_EVENTS = 20;
 
