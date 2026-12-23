@@ -23,6 +23,6 @@ export const ENEMY = {
     accronym: 'SKL',
     baseHp: 25,
     baseDamage: 2,
-    attackFrequencyMs: 1500,
+    attackFrequencyMs: 600,
   },
 } as const satisfies Record<Enemy['accronym'], Enemy>;
