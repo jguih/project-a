@@ -20,6 +20,11 @@ export type ResourcePool = {
   sub(amount: number): number;
 };
 
+export type ResourcePoolSnapshot = Readonly<{
+  value: number;
+  maxValue: number;
+}>;
+
 export function createResourcePool({ init }: ResourcePoolArgs): ResourcePool {
   let value: number = init.value;
   let lastValueDt: number | null = null;
