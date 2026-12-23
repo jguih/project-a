@@ -1,5 +1,5 @@
 import type { ResolvedDamageManifest } from './common/damage-manifest.types';
-import type { ResourcePool } from './common/resource-pool';
+import type { ResourcePool, ResourcePoolArgs } from './common/resource-pool';
 import type { StateSnapshotCache } from './common/snapshot-cache';
 
 export type VitalsStateSnapshotCache = StateSnapshotCache<VitalsStateSnapshot>;
@@ -14,12 +14,7 @@ export interface ShieldState extends ResourcePool {}
 /**
  * Optional initial values used when constructing a {@link ShieldState}.
  */
-export type InitShieldStateArgs = {
-  /** Starting shield value. */
-  value?: number | null;
-  /** Starting maximum shield value. */
-  maxValue?: number | null;
-};
+export type InitShieldStateArgs = ResourcePoolArgs['init'];
 
 // #endregion Shield
 
@@ -33,12 +28,7 @@ export interface HpState extends ResourcePool {}
 /**
  * Optional initial values used when constructing an {@link HpState}.
  */
-export type InitHpStateArgs = {
-  /** Starting HP value. */
-  value?: number | null;
-  /** Starting maximum HP value. */
-  maxValue?: number | null;
-};
+export type InitHpStateArgs = ResourcePoolArgs['init'];
 
 // #endregion HP
 
@@ -59,9 +49,9 @@ export interface VitalsState {
  */
 export type InitVitalsState = {
   /** Initial shield options. */
-  shield?: InitShieldStateArgs;
+  shield: InitShieldStateArgs;
   /** Initial HP options. */
-  hp?: InitHpStateArgs;
+  hp: InitHpStateArgs;
 };
 
 /**

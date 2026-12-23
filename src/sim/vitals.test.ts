@@ -76,6 +76,10 @@ describe('VitalsController', () => {
           value: 60,
           maxValue: 100,
         },
+        shield: {
+          value: 100,
+          maxValue: 100,
+        },
       },
     });
 
@@ -94,6 +98,10 @@ describe('VitalsController', () => {
         initialState: {
           hp: {
             value: 60,
+            maxValue: 100,
+          },
+          shield: {
+            value: 100,
             maxValue: 100,
           },
         },
@@ -115,6 +123,10 @@ describe('VitalsController', () => {
           value: 60,
           maxValue: 100,
         },
+        hp: {
+          value: 100,
+          maxValue: 100,
+        },
       },
     });
 
@@ -133,6 +145,10 @@ describe('VitalsController', () => {
         initialState: {
           shield: {
             value: 60,
+            maxValue: 100,
+          },
+          hp: {
+            value: 100,
             maxValue: 100,
           },
         },

@@ -3,6 +3,7 @@ import { createResourcePool } from './common/resource-pool';
 import { createSnapshotCache } from './common/snapshot-cache';
 import {
   type CreateVitalsControllerParams,
+  type InitVitalsState,
   type VitalsController,
   type VitalsState,
   type VitalsStateSnapshot,
@@ -19,13 +20,13 @@ const INITIAL_MAX_HP_VALUE: number = 5000;
 
 //#endregion
 
-function createVitalsState(): VitalsState {
+function createVitalsState(init: InitVitalsState): VitalsState {
   return {
     shield: createResourcePool({
-      init: { value: INITIAL_SHIELD_VALUE, maxValue: INITIAL_MAX_SHIELD_VALUE },
+      init: init.shield,
     }),
     hp: createResourcePool({
-      init: { value: INITIAL_HP_VALUE, maxValue: INITIAL_MAX_HP_VALUE },
+      init: init.hp,
     }),
   };
 }
@@ -109,7 +110,11 @@ function getVitalsSnapshot(
 export function createVitalsController(
   params: CreateVitalsControllerParams = {},
 ): VitalsController {
-  const state = createVitalsState();
+  const init = params.initialState ?? {
+    hp: { value: INITIAL_HP_VALUE, maxValue: INITIAL_MAX_HP_VALUE },
+    shield: { value: INITIAL_SHIELD_VALUE, maxValue: INITIAL_MAX_SHIELD_VALUE },
+  };
+  const state = createVitalsState(init);
   const cache: VitalsStateSnapshotCache = createSnapshotCache();
 
   return {

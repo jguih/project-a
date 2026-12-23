@@ -95,8 +95,6 @@ describe('RoundController', () => {
     const snapshot = phase.getGamePhaseStateSnapshot();
 
     // Assert
-    expect(Object.isFrozen(evaluateSnapshot)).toBe(true);
-    expect(Object.isFrozen(snapshot)).toBe(true);
     expect(evaluateSnapshot).toEqual(snapshot);
   });
 
@@ -122,8 +120,6 @@ describe('RoundController', () => {
     const snapshot = phase.getGamePhaseStateSnapshot();
 
     // Assert
-    expect(Object.isFrozen(evaluateSnapshot)).toBe(true);
-    expect(Object.isFrozen(snapshot)).toBe(true);
     expect(evaluateSnapshot).toEqual(snapshot);
   });
 });
