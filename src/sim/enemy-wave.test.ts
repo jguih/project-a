@@ -78,12 +78,14 @@ function enemyGroupDefinitionBuilder() {
 }
 let groupBuilder = enemyGroupDefinitionBuilder();
 
+let resolvedManifestSeq = 0;
 function createEnemyDamageManifest(
   groupId: string,
   waveId: string,
   resolvedAmount: number,
 ): ResolvedDamageManifest {
   return {
+    id: `dmg:${resolvedManifestSeq++}`,
     from: { side: 'player' },
     to: { side: 'enemy', groupId, waveId },
     amount: resolvedAmount,

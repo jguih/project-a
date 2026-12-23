@@ -11,6 +11,11 @@ export type DamageManifest = Readonly<{
   tags?: string[];
 }>;
 
+export type ResolvedDamageManifestId = string;
+
 export type ResolvedDamageManifest = Readonly<
-  Omit<DamageManifest, 'amount'> & { resolvedAmount: number }
+  Omit<DamageManifest, 'amount'> & {
+    id: ResolvedDamageManifestId;
+    resolvedAmount: number;
+  }
 >;

@@ -3,6 +3,21 @@ import type {
   ResolvedDamageManifest,
 } from '../common/damage-manifest.types';
 
+function createDamageIdGenerator(prefix = 'dmg') {
+  let seq = 0;
+
+  return {
+    next(): string {
+      return `${prefix}:${seq++}`;
+    },
+    reset(): void {
+      seq = 0;
+    },
+  };
+}
+
+const damageIdGenerator = createDamageIdGenerator();
+
 export function resolveDamageManifests(incomingManifests: DamageManifest[]): {
   toPlayer: ResolvedDamageManifest[];
   toEnemy: ResolvedDamageManifest[];
@@ -16,9 +31,14 @@ export function resolveDamageManifests(incomingManifests: DamageManifest[]): {
       manifest.kind === 'attack' &&
       manifest.amount > 0
     ) {
-      toPlayer.push({ ...manifest, resolvedAmount: manifest.amount });
+      toPlayer.push({
+        ...manifest,
+        id: damageIdGenerator.next(),
+        resolvedAmount: manifest.amount,
+      });
 
       toEnemy.push({
+        id: damageIdGenerator.next(),
         from: manifest.to,
         to: manifest.from,
         kind: 'thorns',

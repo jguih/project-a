@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import type { ResolvedDamageManifest } from './common/damage-manifest.types';
 import { createVitalsController } from './vitals';
 
-describe('VitalsController', () => {
+let resolvedManifestSeq = 0;
+function createPlayerDamageManifest(
+  groupId: string,
+  waveId: string,
+  resolvedAmount: number,
+): ResolvedDamageManifest {
+  return {
+    id: `dmg:${resolvedManifestSeq++}`,
+    from: { side: 'enemy', groupId, waveId },
+    to: { side: 'player' },
+    amount: resolvedAmount,
+    resolvedAmount,
+    kind: 'attack',
+  } as ResolvedDamageManifest;
+}
+
+describe('VitalsController - Shield & Hp', () => {
   it('absorbs damage with shield first and spills overflow into hp', () => {
     // Arrange
     const vitals = createVitalsController({
@@ -18,14 +35,7 @@ describe('VitalsController', () => {
     });
 
     // Act
-    vitals.applyIncomingDamage([
-      {
-        from: { side: 'enemy', groupId: 'gp1', waveId: 'wv1' },
-        kind: 'attack',
-        resolvedAmount: 65,
-        to: { side: 'player' },
-      },
-    ]);
+    vitals.applyIncomingDamage([createPlayerDamageManifest('gp1', 'wv1', 65)]);
 
     // Assert
     const snapshot = vitals.getVitalsStateSnapshot();
@@ -53,14 +63,7 @@ describe('VitalsController', () => {
 
       // Act
       const beforeSnapshot = vitals.getVitalsStateSnapshot();
-      vitals.applyIncomingDamage([
-        {
-          from: { side: 'enemy', groupId: 'gp1', waveId: 'wv1' },
-          kind: 'attack',
-          resolvedAmount: amount,
-          to: { side: 'player' },
-        },
-      ]);
+      vitals.applyIncomingDamage([createPlayerDamageManifest('gp1', 'wv1', amount)]);
       const afterSnapshot = vitals.getVitalsStateSnapshot();
 
       // Assert
@@ -161,4 +164,35 @@ describe('VitalsController', () => {
       expect(vitals.getVitalsStateSnapshot().shield).toBe(60);
     },
   );
+});
+
+describe('VitalsController - Damage Events', () => {
+  it('records two damage events when shield is destroyed with overflow on the same damage instance', () => {
+    // Arrange
+    const vitals = createVitalsController({
+      initialState: {
+        shield: {
+          value: 100,
+          maxValue: 100,
+        },
+        hp: {
+          value: 50,
+          maxValue: 50,
+        },
+      },
+    });
+
+    // Act
+    vitals.applyIncomingDamage([createPlayerDamageManifest('gp1', 'wv1', 110)]);
+
+    // Assert
+    const snapshot = vitals.getVitalsStateSnapshot();
+    expect(snapshot.shield).toBe(0);
+    expect(snapshot.hp).toBe(40);
+    expect(snapshot.recentDamageEvents.size).toBe(2);
+    expect(snapshot.recentDamageEvents.nodes[0]!.data.resolvedAmount).toBe(-100);
+    expect(snapshot.recentDamageEvents.nodes[0]!.data.target).toBe('shield');
+    expect(snapshot.recentDamageEvents.nodes[1]!.data.resolvedAmount).toBe(-10);
+    expect(snapshot.recentDamageEvents.nodes[1]!.data.target).toBe('hp');
+  });
 });

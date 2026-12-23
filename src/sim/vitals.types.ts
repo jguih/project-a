@@ -1,6 +1,10 @@
-import type { ResolvedDamageManifest } from './common/damage-manifest.types';
+import type {
+  ResolvedDamageManifest,
+  ResolvedDamageManifestId,
+} from './common/damage-manifest.types';
 import type { ResourcePool, ResourcePoolArgs } from './common/resource-pool';
 import type { StateSnapshotCache } from './common/snapshot-cache';
+import type { Queue, QueueSnapshot } from './data-structure/queue.types';
 
 export type VitalsStateSnapshotCache = StateSnapshotCache<VitalsStateSnapshot>;
 
@@ -32,6 +36,19 @@ export type InitHpStateArgs = ResourcePoolArgs['init'];
 
 // #endregion HP
 
+// #region Damage Instances
+
+export type VitalsDamageEventTarget = 'shield' | 'hp';
+
+export type VitalsDamageEvent = Readonly<{
+  key: string;
+  manifestId: ResolvedDamageManifestId;
+  target: VitalsDamageEventTarget;
+  resolvedAmount: number;
+}>;
+
+// #endregion
+
 // #region Vitals
 
 /**
@@ -42,6 +59,7 @@ export interface VitalsState {
   shield: ShieldState;
   /** Health sub-state. */
   hp: HpState;
+  recentDamageEvents: Readonly<Queue<VitalsDamageEvent>>;
 }
 
 /**
@@ -68,6 +86,7 @@ export interface VitalsStateSnapshot extends Readonly<{
   lastHpDt: number | null;
   /** Maximum HP value. */
   maxHp: number;
+  recentDamageEvents: QueueSnapshot<VitalsDamageEvent>;
 }> {}
 
 /**

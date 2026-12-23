@@ -15,9 +15,9 @@ export type ResourcePool = {
   /** Last change applied to maxValue */
   get lastMaxValueDt(): number | null;
   /** Increases resource value. */
-  add(amount: number): void;
+  add(amount: number): number;
   /** Decreases resource value. */
-  sub(amount: number): void;
+  sub(amount: number): number;
 };
 
 export function createResourcePool({ init }: ResourcePoolArgs): ResourcePool {
@@ -40,25 +40,22 @@ export function createResourcePool({ init }: ResourcePoolArgs): ResourcePool {
       return lastMaxValueDt;
     },
     add(amount) {
-      if (amount <= 0) return;
-      const dt = value + amount;
-      value = Math.min(maxValue, dt);
+      if (amount <= 0 || value >= maxValue) return 0;
+
+      const nextValue = Math.min(maxValue, value + amount);
+      const dt = nextValue - value;
+      value = nextValue;
       lastValueDt = dt;
+      return dt;
     },
     sub(amount) {
-      if (amount <= 0) return;
+      if (amount <= 0 || value <= 0) return 0;
 
-      const diff = value - amount;
-      let dt = null;
-
-      if (diff >= 0) {
-        dt = -amount;
-      } else {
-        dt = -value;
-      }
-
-      value = Math.max(0, diff);
+      const nextValue = Math.max(0, value - amount);
+      const dt = nextValue - value;
+      value = nextValue;
       lastValueDt = dt;
+      return dt;
     },
   };
 }

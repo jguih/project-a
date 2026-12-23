@@ -1,10 +1,15 @@
-import type { ResolvedDamageManifest } from './common/damage-manifest.types';
+import type {
+  ResolvedDamageManifest,
+  ResolvedDamageManifestId,
+} from './common/damage-manifest.types';
 import { createResourcePool } from './common/resource-pool';
 import { createSnapshotCache } from './common/snapshot-cache';
+import { buildQueue } from './data-structure/queue';
 import {
   type CreateVitalsControllerParams,
   type InitVitalsState,
   type VitalsController,
+  type VitalsDamageEventTarget,
   type VitalsState,
   type VitalsStateSnapshot,
   type VitalsStateSnapshotCache,
@@ -18,6 +23,16 @@ const INITIAL_MAX_SHIELD_VALUE: number = 10000;
 const INITIAL_HP_VALUE: number = 5000;
 const INITIAL_MAX_HP_VALUE: number = 5000;
 
+const MAX_RECENT_DAMAGE_EVENTS = 20;
+
+//#endregion
+
+//#region Rules
+
+function shouldIgnoreManifest(manifest: ResolvedDamageManifest): boolean {
+  return manifest.to.side !== 'player';
+}
+
 //#endregion
 
 function createVitalsState(init: InitVitalsState): VitalsState {
@@ -28,6 +43,7 @@ function createVitalsState(init: InitVitalsState): VitalsState {
     hp: createResourcePool({
       init: init.hp,
     }),
+    recentDamageEvents: buildQueue(),
   };
 }
 
@@ -41,6 +57,31 @@ function resetVitalsState(state: VitalsState, cache: VitalsStateSnapshotCache) {
   cache.invalidate();
 }
 
+function buildDamageEventKey(
+  manifestId: ResolvedDamageManifestId,
+  target: VitalsDamageEventTarget,
+): string {
+  return `${manifestId}:${target}`;
+}
+
+function recordDamageEvent(
+  state: VitalsState,
+  manifestId: ResolvedDamageManifest['id'],
+  target: VitalsDamageEventTarget,
+  resolvedAmount: number,
+): void {
+  state.recentDamageEvents.enqueue({
+    key: buildDamageEventKey(manifestId, target),
+    manifestId,
+    target,
+    resolvedAmount,
+  });
+
+  if (state.recentDamageEvents.size() > MAX_RECENT_DAMAGE_EVENTS) {
+    state.recentDamageEvents.dequeue();
+  }
+}
+
 function applyIncomingDamage(
   state: VitalsState,
   cache: VitalsStateSnapshotCache,
@@ -48,22 +89,31 @@ function applyIncomingDamage(
 ): void {
   if (state.hp.value <= 0 || manifests.length <= 0) return;
 
-  let amount = 0;
+  let changed = false;
 
   for (const manifest of manifests) {
-    if (manifest.to.side !== 'player') continue;
+    if (shouldIgnoreManifest(manifest)) continue;
 
-    amount += manifest.resolvedAmount;
+    const overflow = Math.max(0, manifest.resolvedAmount - state.shield.value);
+    const shieldDt = state.shield.sub(manifest.resolvedAmount);
+
+    if (shieldDt !== 0) {
+      recordDamageEvent(state, manifest.id, 'shield', shieldDt);
+      changed = true;
+    }
+
+    if (overflow > 0) {
+      const hpDt = state.hp.sub(overflow);
+      if (hpDt !== 0) {
+        recordDamageEvent(state, manifest.id, 'hp', hpDt);
+        changed = true;
+      }
+    }
   }
 
-  const overflow = Math.max(0, amount - state.shield.value);
-  state.shield.sub(amount);
-
-  if (overflow > 0) {
-    state.hp.sub(overflow);
+  if (changed) {
+    cache.invalidate();
   }
-
-  cache.invalidate();
 }
 
 function healHp(
@@ -92,6 +142,7 @@ function buildVitalsStateSnapshot(state: VitalsState): VitalsStateSnapshot {
     hp: state.hp.value,
     lastHpDt: state.hp.lastValueDt,
     maxHp: state.hp.maxValue,
+    recentDamageEvents: state.recentDamageEvents.getSnapshot(),
   };
 }
 
