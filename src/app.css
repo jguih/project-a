@@ -44,6 +44,8 @@
 
   --border-width: 0.15rem;
 
+  --z-floating-indicators: 100;
+
   /* #region Typhography */
   --font-size-sm: clamp(10px, 0.8vw, 13px);
   --font-size-md: clamp(12px, 1vw, 16px);

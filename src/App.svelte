@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
   import Shield from './lib/components/Shield.svelte';
   import type { QueueNodeSnapshot } from './sim/data-structure/queue.types';
   import type { EnemyWave } from './sim/enemy-wave.types';
@@ -56,15 +57,15 @@
       <legend>Stats</legend>
       <p class="text-truncate">[$S] x250</p>
       <p class="text-truncate">
-        [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
+        [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}{' '}
         {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
-          <span>{damageEvent.resolvedAmount}</span>
+          <FloatingIndicator text={damageEvent.resolvedAmount} />
         {/each}
       </p>
       <p class="text">
         [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
         {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
-          <span>{damageEvent.resolvedAmount}</span>
+          <FloatingIndicator text={damageEvent.resolvedAmount} />
         {/each}
       </p>
     </fieldset>
