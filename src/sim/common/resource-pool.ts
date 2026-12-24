@@ -18,11 +18,14 @@ export type ResourcePool = {
   add(amount: number): number;
   /** Decreases resource value. */
   sub(amount: number): number;
+  getSnapshot(): ResourcePoolSnapshot;
 };
 
 export type ResourcePoolSnapshot = Readonly<{
   value: number;
+  lastValueDt: number | null;
   maxValue: number;
+  lastMaxValueDt: number | null;
 }>;
 
 export function createResourcePool({ init }: ResourcePoolArgs): ResourcePool {
@@ -61,6 +64,14 @@ export function createResourcePool({ init }: ResourcePoolArgs): ResourcePool {
       value = nextValue;
       lastValueDt = dt;
       return dt;
+    },
+    getSnapshot() {
+      return {
+        value,
+        maxValue,
+        lastValueDt,
+        lastMaxValueDt,
+      };
     },
   };
 }
