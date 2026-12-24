@@ -1,6 +1,5 @@
 import { createEnemyWaveController } from '../enemy-wave';
 import { createGameLoopController } from '../loop';
-import { createGamePhaseController } from '../phase';
 import { createPlayerController } from '../player-controller';
 import { createVitalsController } from '../vitals';
 import { resolveDamageManifests } from './combat-resolver';
@@ -20,14 +19,12 @@ export function composeGameSession({
 
   const vitalsController = createVitalsController();
   const enemyWaveController = createEnemyWaveController();
-  const gamePhaseController = createGamePhaseController();
   const playerController = createPlayerController();
 
   const buildGameSnapshot = (): GameStateSnapshot => {
     const snapshot: GameStateSnapshot = {
       vitals: vitalsController.getVitalsStateSnapshot(),
       enemyWave: enemyWaveController.getEnemyWaveStateSnapshot(),
-      phase: gamePhaseController.getGamePhaseStateSnapshot(),
       player: playerController.getPlayerStateSnapshot(),
     };
 
@@ -46,7 +43,6 @@ export function composeGameSession({
   const maybePublish = (next: GameStateSnapshot) => {
     if (
       latestSnapshot.enemyWave === next.enemyWave &&
-      latestSnapshot.phase === next.phase &&
       latestSnapshot.vitals === next.vitals &&
       latestSnapshot.player === next.player
     )
@@ -59,37 +55,23 @@ export function composeGameSession({
     requestFrame,
     cancelFrame,
     onTick: (dtMs) => {
-      if (!gamePhaseController.isCombatActive()) return;
-
       // 1. Collect player and enemies actions
       playerController.step(dtMs);
       const { manifests } = enemyWaveController.step(dtMs);
 
       // 2. Resolve damage manifests
-      const { toPlayer, toEnemy } = resolveDamageManifests(
-        manifests,
-        playerController,
-      );
+      const { toPlayer, toEnemy } = resolveDamageManifests(manifests, playerController);
 
       // 2. Apply all incoming damage
       vitalsController.applyIncomingDamage(toPlayer);
       enemyWaveController.applyIncomingDamageToCurrentWave(toEnemy);
-
-      // 3. Evaluate win and defeat condition
-      gamePhaseController.evaluateStateTransition({
-        isPlayerAlive: vitalsController.isAlive(),
-        enemiesLeftInQueue: enemyWaveController.getRemainingEnemiesCount(),
-      });
 
       maybePublish(buildGameSnapshot());
     },
   });
 
   const gameController = createGameController({
-    vitalsController,
-    enemyWaveController,
     gameLoopController,
-    gamePhaseController,
     playerController,
     notifyGameStateChange() {
       maybePublish(buildGameSnapshot());

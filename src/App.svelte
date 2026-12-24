@@ -32,30 +32,24 @@
     };
   });
 
-  function prepareCombat() {
-    gameController.prepareCombat('zone1');
-    gameController.beginCombat();
-  }
-
   function handleOnClickShield() {
     gameController.dispatchPlayerAction({ action: 'click-on-shield' });
   }
 
   onMount(() => {
     const unsub = subscribe((newState) => (gameState = newState));
-    return () => unsub();
+    gameController.startSimulation();
+
+    return () => {
+      unsub();
+      gameController.stopSimulation();
+    };
   });
 </script>
 
 <main>
   <header>
     <span class="text-truncate title">PROJECT A</span>
-    <span class="text-truncate meta">
-      PHASE: {gameState.phase.phase.current}{gameState.phase.phase.current ===
-      'in-combat'
-        ? `/${gameState.phase.phase.combatSubphase}`
-        : ''}
-    </span>
   </header>
   <section class="vitals">
     <fieldset>
@@ -74,10 +68,6 @@
         {/each}
       </p>
     </fieldset>
-  </section>
-  <section>
-    <button onclick={() => prepareCombat()}>[BEGIN]</button>
-    <button>[RESET]</button>
   </section>
   <section>
     {#if gameState.enemyWave.currentWave}
@@ -139,10 +129,6 @@
 
     .title {
       font-size: var(--font-size-md);
-    }
-
-    .meta {
-      font-size: var(--font-size-sm);
     }
   }
 
