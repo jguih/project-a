@@ -1,6 +1,7 @@
 import { createEnemyWaveController } from '../enemy-wave';
 import { createGameLoopController } from '../loop';
 import { createGamePhaseController } from '../phase';
+import { createPlayerController } from '../player-controller';
 import { createVitalsController } from '../vitals';
 import { resolveDamageManifests } from './combat-resolver';
 import { createGameController } from './game-controller';
@@ -20,12 +21,14 @@ export function composeGameSession({
   const vitalsController = createVitalsController();
   const enemyWaveController = createEnemyWaveController();
   const gamePhaseController = createGamePhaseController();
+  const playerController = createPlayerController();
 
   const buildGameSnapshot = (): GameStateSnapshot => {
     const snapshot: GameStateSnapshot = {
       vitals: vitalsController.getVitalsStateSnapshot(),
       enemyWave: enemyWaveController.getEnemyWaveStateSnapshot(),
       phase: gamePhaseController.getGamePhaseStateSnapshot(),
+      player: playerController.getPlayerStateSnapshot(),
     };
 
     return snapshot;
@@ -44,7 +47,8 @@ export function composeGameSession({
     if (
       latestSnapshot.enemyWave === next.enemyWave &&
       latestSnapshot.phase === next.phase &&
-      latestSnapshot.vitals === next.vitals
+      latestSnapshot.vitals === next.vitals &&
+      latestSnapshot.player === next.player
     )
       return;
 
@@ -57,9 +61,11 @@ export function composeGameSession({
     onTick: (dtMs) => {
       if (!gamePhaseController.isCombatActive()) return;
 
-      // 1. TODO: Resolve all raw damage (player and enemies)
+      // 1. Collect player and enemies actions
+      playerController.step(dtMs);
       const { manifests } = enemyWaveController.step(dtMs);
 
+      // 2. Resolve damage manifests
       const { toPlayer, toEnemy } = resolveDamageManifests(manifests);
 
       // 2. Apply all incoming damage

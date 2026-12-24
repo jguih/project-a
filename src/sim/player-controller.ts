@@ -2,8 +2,8 @@ import { createResourcePool } from './common/resource-pool';
 import { createSnapshotCache } from './common/snapshot-cache';
 import { buildQueue } from './data-structure/queue';
 import type {
+  PlayerController,
   PlayerState,
-  PlayerStateController,
   PlayerStateSnapshot,
   PlayerStateSnapshotCache,
 } from './player-controller.type';
@@ -62,7 +62,7 @@ function resetShieldThornsThreshold(
   cache.invalidate();
 }
 
-export function createPlayerStateController(): PlayerStateController {
+export function createPlayerController(): PlayerController {
   const state = createPlayerState();
   const cache: PlayerStateSnapshotCache = createSnapshotCache();
 

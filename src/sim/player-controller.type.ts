@@ -16,7 +16,7 @@ export type PlayerStateSnapshot = Readonly<{
   shieldThornsThreshold: ResourcePoolSnapshot;
 }>;
 
-export type PlayerStateController = {
+export type PlayerController = {
   getPlayerStateSnapshot: () => PlayerStateSnapshot;
   resetShieldThornsThreshold: () => void;
   step: (dtMs: number) => void;
