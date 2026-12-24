@@ -102,7 +102,7 @@ export type CreateVitalsControllerParams = {
  */
 export interface VitalsController {
   /** Applies incoming damage (shield first, then HP overflow). */
-  applyIncomingDamage: (manifests: ResolvedDamageManifest[]) => void;
+  applyIncomingDamage: (manifests: ResolvedDamageManifest[]) => number;
   /** Restores HP up to `maxValue`. */
   heal: (amount: number) => void;
   /** Restores shield up to `maxValue`. */

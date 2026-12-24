@@ -86,16 +86,19 @@ function applyIncomingDamage(
   state: VitalsState,
   cache: VitalsStateSnapshotCache,
   manifests: ResolvedDamageManifest[],
-): void {
-  if (state.hp.value <= 0 || manifests.length <= 0) return;
+): number {
+  if (manifests.length <= 0) return 0;
 
   let changed = false;
+  let shieldDt = 0;
+  let hpDt = 0;
 
   for (const manifest of manifests) {
     if (shouldIgnoreManifest(manifest)) continue;
+    if (state.hp.value <= 0) continue;
 
     const overflow = Math.max(0, manifest.resolvedAmount - state.shield.value);
-    const shieldDt = state.shield.sub(manifest.resolvedAmount);
+    shieldDt = state.shield.sub(manifest.resolvedAmount);
 
     if (shieldDt !== 0) {
       recordDamageEvent(state, manifest.id, 'shield', shieldDt);
@@ -103,7 +106,7 @@ function applyIncomingDamage(
     }
 
     if (overflow > 0) {
-      const hpDt = state.hp.sub(overflow);
+      hpDt = state.hp.sub(overflow);
       if (hpDt !== 0) {
         recordDamageEvent(state, manifest.id, 'hp', hpDt);
         changed = true;
@@ -114,6 +117,8 @@ function applyIncomingDamage(
   if (changed) {
     cache.invalidate();
   }
+
+  return shieldDt + hpDt;
 }
 
 function healHp(
