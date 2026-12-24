@@ -87,6 +87,7 @@ export function composeGameSession({
     enemyWaveController,
     gameLoopController,
     gamePhaseController,
+    playerController,
     notifyGameStateChange() {
       maybePublish(buildGameSnapshot());
     },

@@ -1,3 +1,7 @@
+import type {
+  PlayerActionPayload,
+  PlayerInputEvent,
+} from './common/player-input.types';
 import { createResourcePool } from './common/resource-pool';
 import { createSnapshotCache } from './common/snapshot-cache';
 import { buildQueue } from './data-structure/queue';
@@ -7,7 +11,6 @@ import type {
   PlayerStateSnapshot,
   PlayerStateSnapshotCache,
 } from './player-controller.type';
-import type { PlayerInputEvent } from './player-input.types';
 
 function createPlayerState(): PlayerState {
   return {
@@ -62,6 +65,21 @@ function resetShieldThornsThreshold(
   cache.invalidate();
 }
 
+let actionSeq = 0;
+const getNextActionSeq = () => actionSeq++;
+
+function buildPlayerInputEvent(payload: PlayerActionPayload): PlayerInputEvent {
+  return {
+    action: payload.action,
+    receivedAt: performance.now(),
+    seq: getNextActionSeq(),
+  };
+}
+
+function processPlayerAction(state: PlayerState, payload: PlayerActionPayload): void {
+  state.inputQueue.enqueue(buildPlayerInputEvent(payload));
+}
+
 export function createPlayerController(): PlayerController {
   const state = createPlayerState();
   const cache: PlayerStateSnapshotCache = createSnapshotCache();
@@ -70,5 +88,6 @@ export function createPlayerController(): PlayerController {
     getPlayerStateSnapshot: () => getPlayerStateSnapshot(state, cache),
     resetShieldThornsThreshold: () => resetShieldThornsThreshold(state, cache),
     step: (dtMs) => step(state, cache, dtMs),
+    processPlayerAction: (payload) => processPlayerAction(state, payload),
   };
 }

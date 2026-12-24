@@ -3,11 +3,12 @@ import type { GameController, GameControllerParams } from './game-controller.typ
 import { loadZoneEnemies } from './zone-enemies-loader';
 
 export function createGameController({
-  gamePhaseController,
-  vitalsController,
   enemyWaveController,
   gameLoopController,
+  gamePhaseController,
   notifyGameStateChange,
+  playerController,
+  vitalsController,
 }: GameControllerParams): GameController {
   return {
     prepareCombat(zoneId) {
@@ -16,11 +17,15 @@ export function createGameController({
       loadZoneEnemies(zoneId, { enemyWaveController, zoneRegistry });
       notifyGameStateChange();
     },
+
     beginCombat() {
       gamePhaseController.beginCombat();
       notifyGameStateChange();
-
       gameLoopController.start();
+    },
+
+    dispatchPlayerAction(payload) {
+      playerController.processPlayerAction(payload);
     },
   };
 }
