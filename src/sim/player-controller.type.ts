@@ -24,4 +24,5 @@ export type PlayerController = {
   resetShieldThornsThreshold: () => void;
   step: (dtMs: number) => void;
   processPlayerAction: (payload: PlayerActionPayload) => void;
+  reset: () => void;
 };

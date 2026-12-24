@@ -14,6 +14,7 @@ export function createGameController({
     prepareCombat(zoneId) {
       gamePhaseController.prepareCombat();
       vitalsController.reset();
+      playerController.reset();
       loadZoneEnemies(zoneId, { enemyWaveController, zoneRegistry });
       notifyGameStateChange();
     },

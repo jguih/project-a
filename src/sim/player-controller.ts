@@ -19,6 +19,13 @@ function createPlayerState(): PlayerState {
   };
 }
 
+function resetPlayerState(state: PlayerState): void {
+  state.shieldThornsThreshold = createResourcePool({
+    init: { value: 0, maxValue: 25 },
+  });
+  state.inputQueue = buildQueue();
+}
+
 function getPlayerStateSnapshot(
   state: PlayerState,
   cache: PlayerStateSnapshotCache,
@@ -89,5 +96,6 @@ export function createPlayerController(): PlayerController {
     resetShieldThornsThreshold: () => resetShieldThornsThreshold(state, cache),
     step: (dtMs) => step(state, cache, dtMs),
     processPlayerAction: (payload) => processPlayerAction(state, payload),
+    reset: () => resetPlayerState(state),
   };
 }

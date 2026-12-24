@@ -66,7 +66,10 @@ export function composeGameSession({
       const { manifests } = enemyWaveController.step(dtMs);
 
       // 2. Resolve damage manifests
-      const { toPlayer, toEnemy } = resolveDamageManifests(manifests);
+      const { toPlayer, toEnemy } = resolveDamageManifests(
+        manifests,
+        playerController,
+      );
 
       // 2. Apply all incoming damage
       vitalsController.applyIncomingDamage(toPlayer);
