@@ -1,8 +1,14 @@
 <script lang="ts">
   import AsciiArt from './AsciiArt.svelte';
+
+  type ShieldProps = {
+    onClick?: () => void;
+  };
+
+  const { onClick }: ShieldProps = $props();
 </script>
 
-<button class="shield-btn">
+<button class="shield-btn" onclick={() => onClick?.()}>
   <AsciiArt artPath="./shield.txt" label="Central shield" />
 </button>
 

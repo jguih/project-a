@@ -37,6 +37,10 @@
     gameController.beginCombat();
   }
 
+  function handleOnClickShield() {
+    gameController.dispatchPlayerAction({ action: 'click-on-shield' });
+  }
+
   onMount(() => {
     const unsub = subscribe((newState) => (gameState = newState));
     return () => unsub();
@@ -63,7 +67,7 @@
           <FloatingIndicator text={damageEvent.resolvedAmount} />
         {/each}
       </p>
-      <p class="text">
+      <p class="text-truncate">
         [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
         {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
           <FloatingIndicator text={damageEvent.resolvedAmount} />
@@ -101,7 +105,11 @@
     {/each}
   </section>
   <div class="shield-frame">
-    <Shield />
+    <Shield onClick={() => handleOnClickShield()} />
+    <p class="text-truncate">
+      {gameState.player.shieldThornsThreshold.value}/{gameState.player
+        .shieldThornsThreshold.maxValue}
+    </p>
   </div>
 </main>
 
