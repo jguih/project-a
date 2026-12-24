@@ -73,6 +73,7 @@ export function composeGameSession({
   const gameController = createGameController({
     gameLoopController,
     playerController,
+    enemyWaveController,
     notifyGameStateChange() {
       maybePublish(buildGameSnapshot());
     },
