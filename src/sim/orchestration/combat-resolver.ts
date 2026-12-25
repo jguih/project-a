@@ -112,8 +112,8 @@ export function resolveThornsManifests(
 
   for (const manifest of manifests) {
     if (manifest.kind !== 'thorns') continue;
+
     const thornsDamage = computeThornsDamage(dmgDt, playerState);
-    console.warn(thornsDamage);
     if (thornsDamage <= 0) continue;
 
     resolved.push({
