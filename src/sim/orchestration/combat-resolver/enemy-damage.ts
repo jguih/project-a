@@ -9,21 +9,21 @@ type ResolveEnemyDamageRule = (
   args: ResolveEnemyDamageArgs,
 ) => number;
 
-const applyFullReflectMode: ResolveEnemyDamageRule = (rawAmount, { playerState }) => {
-  return playerState.fullReflectModeActive ? rawAmount * 0.5 : rawAmount;
+const applyFullReflectMode: ResolveEnemyDamageRule = (rawAmount) => {
+  return rawAmount;
 };
 
 const ceil: ResolveEnemyDamageRule = (rawAmount) => {
   return Math.ceil(rawAmount);
 };
 
-const resolveEnemyDamageRules = [applyFullReflectMode, ceil];
+const computeEnemyDamageRules = [applyFullReflectMode, ceil];
 
-export function resolveEnemyDamage(
+export function computeEnemyDamage(
   rawAmount: number,
   args: ResolveEnemyDamageArgs,
 ): number {
-  const resolvedAmount = resolveEnemyDamageRules.reduce((prev, rule) => {
+  const resolvedAmount = computeEnemyDamageRules.reduce((prev, rule) => {
     return rule(prev, args);
   }, rawAmount);
 
