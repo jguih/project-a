@@ -63,8 +63,8 @@ export function composeGameSession({
       const primary = resolveDamageManifests(manifests);
 
       // 3. Apply primary damage instances
-      const vitalsEvents = vitalsController.applyIncomingDamage(primary.toPlayer);
-      enemyWaveController.applyIncomingDamageToCurrentWave(primary.toEnemy);
+      const vitalsEvents = vitalsController.applyIncomingDamage(primary.toVitals);
+      enemyWaveController.applyIncomingDamageToCurrentWave(primary.toEnemyWave);
 
       // 4. Resolve secondary damage events
       const effects = resolveCombatEvents(vitalsEvents, {
