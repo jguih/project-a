@@ -193,5 +193,6 @@ export function createVitalsController(
     getVitalsStateSnapshot: () => getVitalsSnapshot(state, cache),
     reset: () => resetVitalsState(state, cache),
     isAlive: () => state.hp.value > 0,
+    applyEffects: () => {},
   };
 }

@@ -1,3 +1,4 @@
+import type { PlayerStateCombatEffect } from './common/combat-effects.types';
 import type {
   PlayerActionPayload,
   PlayerInputEvent,
@@ -8,6 +9,7 @@ import { buildQueue } from './data-structure/queue';
 import type {
   PlayerController,
   PlayerState,
+  PlayerStateContext,
   PlayerStateSnapshot,
   PlayerStateSnapshotCache,
 } from './player-controller.type';
@@ -26,10 +28,10 @@ function resetPlayerState(state: PlayerState): void {
   state.inputQueue = buildQueue();
 }
 
-function getPlayerStateSnapshot(
-  state: PlayerState,
-  cache: PlayerStateSnapshotCache,
-): PlayerStateSnapshot {
+function getPlayerStateSnapshot({
+  cache,
+  state,
+}: PlayerStateContext): PlayerStateSnapshot {
   if (cache.snapshot !== null) {
     return cache.snapshot;
   }
@@ -41,9 +43,8 @@ function getPlayerStateSnapshot(
 }
 
 function handlePlayerInputEvent(
-  state: PlayerState,
-  cache: PlayerStateSnapshotCache,
   event: PlayerInputEvent,
+  { cache, state }: PlayerStateContext,
 ): void {
   if (event.action === 'click-on-shield') {
     state.shieldThornsThreshold.add(1);
@@ -51,7 +52,8 @@ function handlePlayerInputEvent(
   }
 }
 
-function step(state: PlayerState, cache: PlayerStateSnapshotCache, dtMs: number): void {
+function step(dtMs: number, ctx: PlayerStateContext): void {
+  const { state } = ctx;
   if (state.inputQueue.isEmpty()) return;
 
   for (
@@ -60,14 +62,11 @@ function step(state: PlayerState, cache: PlayerStateSnapshotCache, dtMs: number)
     event = state.inputQueue.dequeue()
   ) {
     if (!event) continue;
-    handlePlayerInputEvent(state, cache, event);
+    handlePlayerInputEvent(event, ctx);
   }
 }
 
-function resetShieldThornsThreshold(
-  state: PlayerState,
-  cache: PlayerStateSnapshotCache,
-): void {
+function resetShieldThornsThreshold({ cache, state }: PlayerStateContext): void {
   state.shieldThornsThreshold.sub(state.shieldThornsThreshold.value);
   cache.invalidate();
 }
@@ -83,19 +82,39 @@ function buildPlayerInputEvent(payload: PlayerActionPayload): PlayerInputEvent {
   };
 }
 
-function processPlayerAction(state: PlayerState, payload: PlayerActionPayload): void {
+function processPlayerAction(
+  payload: PlayerActionPayload,
+  { state }: PlayerStateContext,
+): void {
   state.inputQueue.enqueue(buildPlayerInputEvent(payload));
+}
+
+function applyEffects(
+  effects: PlayerStateCombatEffect[],
+  { cache, state }: PlayerStateContext,
+): void {
+  for (const effect of effects) {
+    if (effect.kind === 'drain-threshold') {
+      state.shieldThornsThreshold.sub(effect.amount);
+      cache.invalidate();
+    }
+  }
 }
 
 export function createPlayerController(): PlayerController {
   const state = createPlayerState();
   const cache: PlayerStateSnapshotCache = createSnapshotCache();
+  const ctx: PlayerStateContext = {
+    state,
+    cache,
+  };
 
   return {
-    getPlayerStateSnapshot: () => getPlayerStateSnapshot(state, cache),
-    resetShieldThornsThreshold: () => resetShieldThornsThreshold(state, cache),
-    step: (dtMs) => step(state, cache, dtMs),
-    processPlayerAction: (payload) => processPlayerAction(state, payload),
+    getPlayerStateSnapshot: () => getPlayerStateSnapshot(ctx),
+    resetShieldThornsThreshold: () => resetShieldThornsThreshold(ctx),
+    step: (dtMs) => step(dtMs, ctx),
+    processPlayerAction: (payload) => processPlayerAction(payload, ctx),
     reset: () => resetPlayerState(state),
+    applyEffects: (effects) => applyEffects(effects, ctx),
   };
 }

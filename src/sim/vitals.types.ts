@@ -1,3 +1,4 @@
+import type { VitalsCombatEffect } from './common/combat-effects.types';
 import type { VitalsCombatEvent } from './common/combat-event.types';
 import type {
   ResolvedDamageManifest,
@@ -114,6 +115,7 @@ export interface VitalsController {
   reset: () => void;
   /** Returns `true` is considered alive, `false` otherwise. */
   isAlive: () => boolean;
+  applyEffects: (effects: VitalsCombatEffect[]) => void;
 }
 
 // #endregion Vitals

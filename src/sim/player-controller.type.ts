@@ -1,3 +1,4 @@
+import type { PlayerStateCombatEffect } from './common/combat-effects.types';
 import type {
   PlayerActionPayload,
   PlayerInputEvent,
@@ -19,10 +20,16 @@ export type PlayerStateSnapshot = Readonly<{
   shieldThornsThreshold: ResourcePoolSnapshot;
 }>;
 
+export type PlayerStateContext = {
+  state: PlayerState;
+  cache: PlayerStateSnapshotCache;
+};
+
 export type PlayerController = {
   getPlayerStateSnapshot: () => PlayerStateSnapshot;
   resetShieldThornsThreshold: () => void;
   step: (dtMs: number) => void;
   processPlayerAction: (payload: PlayerActionPayload) => void;
   reset: () => void;
+  applyEffects: (effects: PlayerStateCombatEffect[]) => void;
 };

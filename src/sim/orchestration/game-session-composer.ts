@@ -70,7 +70,11 @@ export function composeGameSession({
       const effects = resolveCombatEvents(vitalsEvents, {
         playerState: () => playerController.getPlayerStateSnapshot(),
       });
+
+      // 5. Apply combat effects
       enemyWaveController.applyIncomingDamageToCurrentWave(effects.toEnemy);
+      vitalsController.applyEffects(effects.toVitals);
+      playerController.applyEffects(effects.toPlayerState);
 
       maybePublish(buildGameSnapshot());
     },
