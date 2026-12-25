@@ -1,14 +1,16 @@
-import type { ReactionBuckets } from '../common/combat-effects.types';
-import type { CombatEvent, VitalsCombatEvent } from '../common/combat-event.types';
+import type { ReactionBuckets } from '../../common/combat-effects.types';
+import type { CombatEvent, VitalsCombatEvent } from '../../common/combat-event.types';
 import type {
   DamageManifest,
   ResolvedDamageManifest,
-} from '../common/damage-manifest.types';
+} from '../../common/damage-manifest.types';
+import type { PlayerStateSnapshot } from '../../player-controller.type';
 import type {
   ManifestsResolverResult,
   ResolveCombatEventsContext,
   ResolveDamageManifestsContext,
 } from './combat-resolver.types';
+import { resolveEnemyDamage } from './enemy-damage';
 
 // #region Rules
 
@@ -61,9 +63,8 @@ function nextManifestId(): string {
 
 function resolveEnemyManifest(
   manifest: DamageManifest,
-  fullReflectModeActive: boolean,
+  playerState: PlayerStateSnapshot,
 ): ResolvedDamageManifest | null {
-  console.warn('resolving enemy manifest with', fullReflectModeActive);
   if (
     manifest.from.side !== 'enemy' ||
     manifest.kind !== 'attack' ||
@@ -72,12 +73,10 @@ function resolveEnemyManifest(
     return null;
   }
 
-  const rawAmount = fullReflectModeActive ? manifest.amount * 0.5 : manifest.amount;
-
   return {
     ...manifest,
     id: nextManifestId(),
-    resolvedAmount: processResolvedDamage(rawAmount),
+    resolvedAmount: resolveEnemyDamage(manifest.amount, { playerState }),
   };
 }
 
@@ -88,11 +87,9 @@ export function resolveDamageManifests(
   const toVitals: ResolvedDamageManifest[] = [];
   const toEnemyWave: ResolvedDamageManifest[] = [];
 
-  const fullReflectModeActive = context.playerState().fullReflectModeActive;
-
   for (const manifest of incomingManifests) {
     if (manifest.from.side === 'enemy') {
-      const resolved = resolveEnemyManifest(manifest, fullReflectModeActive);
+      const resolved = resolveEnemyManifest(manifest, context.playerState());
       if (resolved !== null) toVitals.push(resolved);
     }
     // Player-originated manifests are not handled yet.

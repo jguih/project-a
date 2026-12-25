@@ -33,7 +33,7 @@ function computeGroupActiveAmount(
 }
 
 function shouldIgnoreManifest(manifest: ResolvedDamageManifest): boolean {
-  return manifest.to.side !== 'enemy' || manifest.resolvedAmount <= 0;
+  return manifest.to.side !== 'enemy';
 }
 
 function computeOutgoingDamage(group: Readonly<EnemyGroup>): number {

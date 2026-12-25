@@ -2,7 +2,10 @@ import { createEnemyWaveController } from '../enemy-wave';
 import { createGameLoopController } from '../loop';
 import { createPlayerController } from '../player-controller';
 import { createVitalsController } from '../vitals';
-import { resolveCombatEvents, resolveDamageManifests } from './combat-resolver';
+import {
+  resolveCombatEvents,
+  resolveDamageManifests,
+} from './combat-resolver/combat-resolver';
 import { createGameController } from './game-controller';
 import type {
   GameSession,

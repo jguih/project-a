@@ -102,17 +102,13 @@ function applyIncomingDamage(
     const overflow = Math.max(0, manifest.resolvedAmount - state.shield.value);
     shieldDt = state.shield.sub(manifest.resolvedAmount);
 
-    if (shieldDt !== 0) {
-      recordDamageEvent(state, manifest.id, 'shield', shieldDt);
-      changed = true;
-    }
+    recordDamageEvent(state, manifest.id, 'shield', shieldDt);
+    changed = true;
 
     if (overflow > 0) {
       hpDt = state.hp.sub(overflow);
-      if (hpDt !== 0) {
-        recordDamageEvent(state, manifest.id, 'hp', hpDt);
-        changed = true;
-      }
+      recordDamageEvent(state, manifest.id, 'hp', hpDt);
+      changed = true;
     }
 
     const resolvedShieldDt = Math.abs(shieldDt);

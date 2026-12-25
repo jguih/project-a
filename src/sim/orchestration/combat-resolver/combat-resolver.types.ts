@@ -1,5 +1,5 @@
-import type { ResolvedDamageManifest } from '../common/damage-manifest.types';
-import type { PlayerStateSnapshot } from '../player-controller.type';
+import type { ResolvedDamageManifest } from '../../common/damage-manifest.types';
+import type { PlayerStateSnapshot } from '../../player-controller.type';
 
 export type ManifestsResolverResult = {
   toVitals: ResolvedDamageManifest[];

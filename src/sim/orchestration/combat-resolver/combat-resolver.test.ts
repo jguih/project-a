@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { VitalsCombatEvent } from '../common/combat-event.types';
-import type { DamageManifest } from '../common/damage-manifest.types';
+import type { VitalsCombatEvent } from '../../common/combat-event.types';
+import type { DamageManifest } from '../../common/damage-manifest.types';
 import { resolveCombatEvents, resolveDamageManifests } from './combat-resolver';
 import type { ResolveCombatEventsContext } from './combat-resolver.types';
 
