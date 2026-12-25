@@ -1,3 +1,4 @@
+import type { VitalsCombatEvent } from './common/combat-event.types';
 import type {
   ResolvedDamageManifest,
   ResolvedDamageManifestId,
@@ -102,7 +103,7 @@ export type CreateVitalsControllerParams = {
  */
 export interface VitalsController {
   /** Applies incoming damage (shield first, then HP overflow). */
-  applyIncomingDamage: (manifests: ResolvedDamageManifest[]) => number;
+  applyIncomingDamage: (manifests: ResolvedDamageManifest[]) => VitalsCombatEvent[];
   /** Restores HP up to `maxValue`. */
   heal: (amount: number) => void;
   /** Restores shield up to `maxValue`. */

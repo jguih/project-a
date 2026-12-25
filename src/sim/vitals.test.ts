@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ResolvedDamageManifest } from './common/damage-manifest.types';
 import { createVitalsController } from './vitals';
+import type { InitVitalsState } from './vitals.types';
 
 let resolvedManifestSeq = 0;
 function createPlayerDamageManifest(
@@ -17,6 +18,17 @@ function createPlayerDamageManifest(
     kind: 'attack',
   } as ResolvedDamageManifest;
 }
+
+const defaultInitVitalsState: InitVitalsState = {
+  shield: {
+    value: 100,
+    maxValue: 100,
+  },
+  hp: {
+    value: 50,
+    maxValue: 50,
+  },
+} as const;
 
 describe('VitalsController - Shield & Hp', () => {
   it('absorbs damage with shield first and spills overflow into hp', () => {
@@ -170,16 +182,7 @@ describe('VitalsController - Damage Events', () => {
   it('records two damage events when shield is destroyed with overflow on the same damage instance', () => {
     // Arrange
     const vitals = createVitalsController({
-      initialState: {
-        shield: {
-          value: 100,
-          maxValue: 100,
-        },
-        hp: {
-          value: 50,
-          maxValue: 50,
-        },
-      },
+      initialState: defaultInitVitalsState,
     });
 
     // Act
@@ -194,5 +197,43 @@ describe('VitalsController - Damage Events', () => {
     expect(snapshot.recentDamageEvents.nodes[0]!.data.target).toBe('shield');
     expect(snapshot.recentDamageEvents.nodes[1]!.data.resolvedAmount).toBe(-10);
     expect(snapshot.recentDamageEvents.nodes[1]!.data.target).toBe('hp');
+  });
+});
+
+describe('VitalsController - Damage Combat Events', () => {
+  it('returns damage combat events on apply incoming damage with absolute deltas', () => {
+    // Arrange
+    const vitals = createVitalsController({
+      initialState: defaultInitVitalsState,
+    });
+
+    // Act
+    const events = vitals.applyIncomingDamage([
+      createPlayerDamageManifest('gp1', 'wv1', 20),
+      createPlayerDamageManifest('gp1', 'wv1', 20),
+      createPlayerDamageManifest('gp1', 'wv1', 70),
+    ]);
+
+    // Assert
+    expect(events).toHaveLength(3);
+    expect(events.at(0)?.shieldDt).toBe(20);
+    expect(events.at(0)?.hpDt).toBe(0);
+    expect(events.at(1)?.shieldDt).toBe(20);
+    expect(events.at(1)?.hpDt).toBe(0);
+    expect(events.at(2)?.shieldDt).toBe(60);
+    expect(events.at(2)?.hpDt).toBe(10);
+  });
+
+  it('returns no damage combat events on apply incoming damage with empty manifests array', () => {
+    // Arrange
+    const vitals = createVitalsController({
+      initialState: defaultInitVitalsState,
+    });
+
+    // Act
+    const events = vitals.applyIncomingDamage([]);
+
+    // Assert
+    expect(events).toHaveLength(0);
   });
 });

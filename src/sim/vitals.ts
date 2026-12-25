@@ -1,3 +1,4 @@
+import type { VitalsCombatEvent } from './common/combat-event.types';
 import type {
   ResolvedDamageManifest,
   ResolvedDamageManifestId,
@@ -86,9 +87,10 @@ function applyIncomingDamage(
   state: VitalsState,
   cache: VitalsStateSnapshotCache,
   manifests: ResolvedDamageManifest[],
-): number {
-  if (manifests.length <= 0) return 0;
+): VitalsCombatEvent[] {
+  if (manifests.length <= 0) return [];
 
+  const events: VitalsCombatEvent[] = [];
   let changed = false;
   let shieldDt = 0;
   let hpDt = 0;
@@ -112,13 +114,24 @@ function applyIncomingDamage(
         changed = true;
       }
     }
+
+    const resolvedShieldDt = Math.abs(shieldDt);
+    const resolvedHpDt = Math.abs(hpDt);
+
+    events.push({
+      attacker: manifest.from,
+      hpDt: resolvedHpDt,
+      shieldDt: resolvedShieldDt,
+      kind: 'player-damaged',
+      manifestId: manifest.id,
+    });
   }
 
   if (changed) {
     cache.invalidate();
   }
 
-  return shieldDt + hpDt;
+  return events;
 }
 
 function healHp(

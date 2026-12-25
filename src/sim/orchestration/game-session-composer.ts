@@ -2,7 +2,7 @@ import { createEnemyWaveController } from '../enemy-wave';
 import { createGameLoopController } from '../loop';
 import { createPlayerController } from '../player-controller';
 import { createVitalsController } from '../vitals';
-import { resolveDamageManifests, resolveThornsManifests } from './combat-resolver';
+import { resolveCombatEvents, resolveDamageManifests } from './combat-resolver';
 import { createGameController } from './game-controller';
 import type {
   GameSession,
@@ -60,19 +60,17 @@ export function composeGameSession({
       const { manifests } = enemyWaveController.step(dtMs);
 
       // 2. Resolve damage manifests
-      const { toPlayer, toEnemy, thornsManifests } = resolveDamageManifests(manifests);
+      const primary = resolveDamageManifests(manifests);
 
-      // 3. Apply all incoming damage
-      const dmgDt = vitalsController.applyIncomingDamage(toPlayer);
-      const toEnemyThorns = resolveThornsManifests(
-        dmgDt,
-        thornsManifests,
-        playerController.getPlayerStateSnapshot(),
-      );
-      enemyWaveController.applyIncomingDamageToCurrentWave([
-        ...toEnemy,
-        ...toEnemyThorns,
-      ]);
+      // 3. Apply primary damage instances
+      const vitalsEvents = vitalsController.applyIncomingDamage(primary.toPlayer);
+      enemyWaveController.applyIncomingDamageToCurrentWave(primary.toEnemy);
+
+      // 4. Resolve secondary damage events
+      const effects = resolveCombatEvents(vitalsEvents, {
+        playerState: () => playerController.getPlayerStateSnapshot(),
+      });
+      enemyWaveController.applyIncomingDamageToCurrentWave(effects.toEnemy);
 
       maybePublish(buildGameSnapshot());
     },

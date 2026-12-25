@@ -170,7 +170,6 @@ function step(
 
     hasAliveEnemies = true;
     group.state.attackTimerMs += dtMs;
-    // TODO: defer invalidate snapshot cache for attackTimerMs
     let outgoingDamage = 0;
 
     while (group.state.attackTimerMs >= group.enemy.attackFrequencyMs) {

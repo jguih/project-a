@@ -1,12 +1,15 @@
 import type {
+  PlayerStateCombatEffect,
+  ReactionBuckets,
+  VitalsCombatEffect,
+} from '../common/combat-effects.types';
+import type { CombatEvent, VitalsCombatEvent } from '../common/combat-event.types';
+import type {
   DamageManifest,
   ResolvedDamageManifest,
 } from '../common/damage-manifest.types';
 import type { PlayerStateSnapshot } from '../player-controller.type';
-import type {
-  ManifestsResolverResult,
-  PushResolvedManifestFn,
-} from './combat-resolver.types';
+import type { ManifestsResolverResult } from './combat-resolver.types';
 
 // #region Rules
 
@@ -15,7 +18,7 @@ function computeThornsDamage(dmgDt: number, playerState: PlayerStateSnapshot): n
   const ratio =
     shieldResouce.maxValue > 0 ? shieldResouce.value / shieldResouce.maxValue : 0;
   const rawAmount = dmgDt * ratio;
-  return rawAmount >= 0 ? rawAmount : rawAmount * -1;
+  return Math.abs(rawAmount);
 }
 
 /** Process the resolved damage before it goes into the resolved manifest */
@@ -38,28 +41,15 @@ const damageIdGenerator = {
 
 function handleFromEnemyManifest(
   manifest: DamageManifest,
-  push: PushResolvedManifestFn,
+  { pushToPlayer }: { pushToPlayer: (manifest: ResolvedDamageManifest) => void },
 ) {
   if (manifest.from.side !== 'enemy') return;
 
   if (manifest.kind === 'attack' && manifest.amount > 0) {
-    push({
-      to: 'player',
-      manifest: {
-        ...manifest,
-        id: damageIdGenerator.next(),
-        resolvedAmount: processResolvedDamage(manifest.amount),
-      },
-    });
-
-    push({
-      to: 'thorns',
-      manifest: {
-        amount: 0,
-        from: manifest.to,
-        to: manifest.from,
-        kind: 'thorns',
-      },
+    pushToPlayer({
+      ...manifest,
+      id: damageIdGenerator.next(),
+      resolvedAmount: processResolvedDamage(manifest.amount),
     });
   }
 }
@@ -75,53 +65,73 @@ export function resolveDamageManifests(
 ): ManifestsResolverResult {
   const toPlayer: ResolvedDamageManifest[] = [];
   const toEnemy: ResolvedDamageManifest[] = [];
-  const thorns: DamageManifest[] = [];
-
-  const pushResolvedManifest: PushResolvedManifestFn = ({ to, manifest }) => {
-    switch (to) {
-      case 'enemy':
-        toEnemy.push(manifest);
-        break;
-      case 'player':
-        toPlayer.push(manifest);
-        break;
-      case 'thorns':
-        thorns.push(manifest);
-      default:
-        break;
-    }
-  };
 
   for (const manifest of incomingManifests) {
     if (manifest.from.side === 'enemy') {
-      handleFromEnemyManifest(manifest, pushResolvedManifest);
+      handleFromEnemyManifest(manifest, {
+        pushToPlayer: (manifest) => toPlayer.push(manifest),
+      });
     } else if (manifest.from.side === 'player') {
       handleFromPlayerManifest(manifest);
     }
   }
 
-  return { toPlayer, toEnemy, thornsManifests: thorns };
+  return { toPlayer, toEnemy };
 }
 
-export function resolveThornsManifests(
-  dmgDt: number,
-  manifests: DamageManifest[],
-  playerState: PlayerStateSnapshot,
-): ResolvedDamageManifest[] {
-  const resolved: ResolvedDamageManifest[] = [];
+function resolveVitalsCombatEvent(
+  event: VitalsCombatEvent,
+  {
+    playerState,
+    pushToEnemy,
+    pushToPlayerState,
+  }: {
+    playerState: () => PlayerStateSnapshot;
+    pushToEnemy: (manifest: ResolvedDamageManifest) => void;
+    pushToPlayerState: (effect: PlayerStateCombatEffect) => void;
+  },
+) {
+  const dmgDt = event.hpDt + event.shieldDt;
 
-  for (const manifest of manifests) {
-    if (manifest.kind !== 'thorns') continue;
-
-    const thornsDamage = computeThornsDamage(dmgDt, playerState);
-    if (thornsDamage <= 0) continue;
-
-    resolved.push({
-      ...manifest,
+  if (event.attacker) {
+    const thornsDamage = computeThornsDamage(dmgDt, playerState());
+    pushToEnemy({
       id: damageIdGenerator.next(),
+      from: { side: 'player' },
+      to: event.attacker,
+      kind: 'thorns',
       resolvedAmount: processResolvedDamage(thornsDamage),
     });
   }
 
-  return resolved;
+  if (dmgDt > 0) {
+    pushToPlayerState({
+      kind: 'drain-threshold',
+      amount: 1,
+    });
+  }
+}
+
+export function resolveCombatEvents(
+  events: CombatEvent[],
+  { playerState }: { playerState: () => PlayerStateSnapshot },
+): ReactionBuckets {
+  const toEnemy: ResolvedDamageManifest[] = [];
+  const toVitals: VitalsCombatEffect[] = [];
+  const toPlayerState: PlayerStateCombatEffect[] = [];
+
+  const pushToEnemy = (manifest: ResolvedDamageManifest) => toEnemy.push(manifest);
+  const pushToPlayerState = (effect: PlayerStateCombatEffect) =>
+    toPlayerState.push(effect);
+
+  for (const event of events) {
+    if (event.kind === 'player-damaged')
+      resolveVitalsCombatEvent(event, { playerState, pushToEnemy, pushToPlayerState });
+  }
+
+  return {
+    toEnemy,
+    toPlayerState,
+    toVitals,
+  };
 }

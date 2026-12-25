@@ -145,7 +145,7 @@ export type WaveDraft = { status: 'draft'; wave: EnemyWave } | { status: 'enqueu
 // #region Combat Step and Controller
 
 /**
- * Output of a single simulation tick from {@link EnemyWaveController.step}.
+ * Output of a single simulation tick from {@link EnemyWaveController}.
  */
 export type EnemyWaveStepResult = Readonly<{
   /** Raw outgoing damage manifests emitted by attacking groups on this tick. */
