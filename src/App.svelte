@@ -95,12 +95,12 @@
     {/each}
   </section>
   <div class="shield-frame">
-    <Shield onClick={() => handleOnClickShield()} />
+    <Shield
+      onClick={() => handleOnClickShield()}
+      fullReflectModeActive={gameState.player.fullReflectModeActive}
+    />
     <p class="text-truncate">
       {gameState.player.reflectCharge.value}/{gameState.player.reflectCharge.maxValue}
-    </p>
-    <p>
-      {gameState.player.fullReflectModeActive ? 'Full Reflect Mode' : ''}
     </p>
   </div>
 </main>
