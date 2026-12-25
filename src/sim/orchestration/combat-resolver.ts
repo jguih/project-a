@@ -12,11 +12,11 @@ import type {
 // #region Rules
 
 const THORNS_TUNING = {
-  /** Base thorns even when the bar is empty (0.2 = 20%) */
+  /** Base thorns even when reflect charge is empty (0.2 = 20%) */
   baseThornsRatio: 0.2,
-  /** Extra thorns added as the bar fills (0.2 + 0.2 = 50% at 25/25) */
+  /** Extra thorns added as reflect charge fills (0.2 + 0.2 = 50% at 25/25) */
   reflectChargeBonusRatio: 0.3,
-  /** Flat threshold points lost per enemy hit (try 1, 2, or 5) */
+  /** Flat threshold points lost per enemy hit */
   reflectChargeDrainPerHit: 1,
 } as const;
 
@@ -93,6 +93,7 @@ function resolveVitalsCombatEvent(
   event: VitalsCombatEvent,
   reflectCharge: ReflectChargeState,
   buckets: ReactionBuckets,
+  fullReflectModeActive: boolean,
 ): number {
   const totalDamageTaken = event.hpDt + event.shieldDt;
   if (totalDamageTaken <= 0) return 0;
@@ -112,12 +113,17 @@ function resolveVitalsCombatEvent(
     }
   }
 
+  if (fullReflectModeActive) {
+    return 0;
+  }
+
   const drainAmount = computeReflectChargeDrain(reflectCharge);
-  if (drainAmount > 0)
+  if (drainAmount > 0) {
     buckets.toPlayerState.push({
       kind: 'drain-reflect-charge',
       amount: drainAmount,
     });
+  }
 
   return drainAmount;
 }
@@ -133,6 +139,7 @@ export function resolveCombatEvents(
   };
 
   const { value, maxValue } = context.playerState().reflectCharge;
+  const fullReflectModeActive = context.playerState().fullReflectModeActive;
   let remainingThreshold = value;
 
   for (const event of events) {
@@ -141,6 +148,7 @@ export function resolveCombatEvents(
         event,
         { value: remainingThreshold, maxValue },
         buckets,
+        fullReflectModeActive,
       );
       remainingThreshold -= drained;
     }

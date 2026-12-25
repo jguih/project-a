@@ -99,6 +99,9 @@
     <p class="text-truncate">
       {gameState.player.reflectCharge.value}/{gameState.player.reflectCharge.maxValue}
     </p>
+    <p>
+      {gameState.player.fullReflectModeActive ? 'Full Reflect Mode' : ''}
+    </p>
   </div>
 </main>
 

@@ -14,9 +14,46 @@ import type {
   PlayerStateSnapshotCache,
 } from './player-controller.type';
 
+// #region Rules
+
+const REFLECT_CHARGE_TUNING = {
+  chargePerClick: 1,
+  fullReflectModeDurationMs: 3000,
+} as const;
+
+const isInFullReflectMode = (state: PlayerState) =>
+  state.fullReflectTimerMs > 0 && state.fullReflectModeActive;
+
+function shouldActiveFullReflectMode(state: PlayerState) {
+  return (
+    state.reflectCharge.value === state.reflectCharge.maxValue &&
+    !isInFullReflectMode(state)
+  );
+}
+
+function shouldDeactivateFullReflectMode(state: PlayerState) {
+  return state.fullReflectModeActive && state.fullReflectTimerMs <= 0;
+}
+
+function activateFullReflectMode(state: PlayerState) {
+  state.fullReflectTimerMs += REFLECT_CHARGE_TUNING.fullReflectModeDurationMs;
+  state.fullReflectModeActive = true;
+}
+
+function deactivateFullReflectMode(state: PlayerState) {
+  state.fullReflectTimerMs = 0;
+  state.fullReflectModeActive = false;
+  state.reflectCharge.sub(state.reflectCharge.value);
+}
+
+// #endregion
+
 function createPlayerState(): PlayerState {
   return {
     reflectCharge: createResourcePool({ init: { value: 0, maxValue: 25 } }),
+    fullReflectTimerMs: 0,
+    fullReflectAccMs: 0,
+    fullReflectModeActive: false,
     inputQueue: buildQueue(),
   };
 }
@@ -37,8 +74,11 @@ function getPlayerStateSnapshot({
   }
 
   cache.snapshot = {
+    fullReflectTimerMs: state.fullReflectTimerMs,
+    fullReflectModeActive: state.fullReflectModeActive,
     reflectCharge: state.reflectCharge.getSnapshot(),
   };
+
   return cache.snapshot;
 }
 
@@ -47,22 +87,38 @@ function handlePlayerInputEvent(
   { cache, state }: PlayerStateContext,
 ): void {
   if (event.action === 'click-on-shield') {
-    state.reflectCharge.add(1);
+    state.reflectCharge.add(REFLECT_CHARGE_TUNING.chargePerClick);
     cache.invalidate();
   }
 }
 
 function step(dtMs: number, ctx: PlayerStateContext): void {
-  const { state } = ctx;
-  if (state.inputQueue.isEmpty()) return;
+  const { state, cache } = ctx;
+
+  if (shouldDeactivateFullReflectMode(state)) {
+    deactivateFullReflectMode(state);
+    cache.invalidate();
+  } else if (shouldActiveFullReflectMode(state)) {
+    activateFullReflectMode(state);
+    cache.invalidate();
+  } else if (isInFullReflectMode(state)) {
+    state.fullReflectTimerMs = Math.max(0, state.fullReflectTimerMs - dtMs);
+    state.fullReflectAccMs += dtMs;
+
+    if (state.fullReflectAccMs >= 100) {
+      state.fullReflectAccMs = 0;
+      cache.invalidate();
+    }
+  }
 
   for (
     let event = state.inputQueue.dequeue();
     event !== null;
     event = state.inputQueue.dequeue()
   ) {
-    if (!event) continue;
-    handlePlayerInputEvent(event, ctx);
+    if (!isInFullReflectMode(state)) {
+      handlePlayerInputEvent(event, ctx);
+    }
   }
 }
 
@@ -98,11 +154,12 @@ function applyEffects(
   let changed = false;
 
   for (const effect of effects) {
-    if (effect.kind === 'drain-reflect-charge') {
+    if (effect.kind === 'drain-reflect-charge' && !isInFullReflectMode(state)) {
       state.reflectCharge.sub(effect.amount);
       changed = true;
     }
   }
+
   if (changed) cache.invalidate();
 }
 

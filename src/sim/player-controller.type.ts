@@ -13,10 +13,15 @@ export type PlayerStateSnapshotCache = StateSnapshotCache<PlayerStateSnapshot>;
 
 export type PlayerState = {
   reflectCharge: ResourcePool;
+  fullReflectTimerMs: number;
+  fullReflectModeActive: boolean;
+  fullReflectAccMs: number;
   inputQueue: PlayerInputQueue;
 };
 
 export type PlayerStateSnapshot = Readonly<{
+  fullReflectTimerMs: number;
+  fullReflectModeActive: boolean;
   reflectCharge: ResourcePoolSnapshot;
 }>;
 
