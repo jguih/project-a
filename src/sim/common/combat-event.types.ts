@@ -1,4 +1,4 @@
-import type { DamageActor } from './damage-manifest.types';
+import type { DamageActor, ResolvedDamageManifest } from './damage-manifest.types';
 
 export type VitalsCombatEvent = Readonly<{
   kind: 'player-damaged';
@@ -12,8 +12,25 @@ export type VitalsCombatEvent = Readonly<{
   hpDt: number;
 }>;
 
-export type PlayerCombatEvent = Readonly<{
-  kind: 'enemy-damaged';
-}>;
+export type EnemyWaveCombatEvent =
+  | Readonly<{
+      kind: 'enemy-group-damaged';
+      manifestId: string;
+      waveId: string;
+      groupId: string;
+      hpDelta: number;
+      overkill: number;
+      unitsKilled: number;
+    }>
+  | Readonly<{
+      kind: 'group-defeated';
+      waveId: string;
+      groupId: string;
+    }>;
 
-export type CombatEvent = VitalsCombatEvent | PlayerCombatEvent;
+/**
+ * The result of a processed {@link ResolvedDamageManifest}. Contains what changed afer the manifest was applied.
+ *
+ * @example For example, a combat event will be created whenever the player takes damage and it can be used to process 'on-damage' effects.
+ */
+export type CombatEvent = VitalsCombatEvent | EnemyWaveCombatEvent;

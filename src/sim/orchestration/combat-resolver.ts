@@ -7,7 +7,6 @@ import type {
 import type { PlayerStateSnapshot } from '../player-controller.type';
 import type {
   ManifestsResolverResult,
-  ReactionDraft,
   ResolveCombatEventsContext,
 } from './combat-resolver.types';
 
@@ -73,7 +72,7 @@ export function resolveDamageManifests(
 function resolveVitalsCombatEvent(
   event: VitalsCombatEvent,
   context: ResolveCombatEventsContext,
-  buckets: ReactionDraft,
+  buckets: ReactionBuckets,
 ): void {
   const totalDamageTaken = event.hpDt + event.shieldDt;
   if (totalDamageTaken <= 0) return;
@@ -103,7 +102,7 @@ export function resolveCombatEvents(
   events: CombatEvent[],
   context: ResolveCombatEventsContext,
 ): ReactionBuckets {
-  const buckets: ReactionDraft = {
+  const buckets: ReactionBuckets = {
     toEnemy: [],
     toVitals: [],
     toPlayerState: [],

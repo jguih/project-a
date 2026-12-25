@@ -74,8 +74,8 @@
       <ol>
         {#each gameState.enemyWave.currentWave.groups as group (group.id)}
           <li>
-            [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp}/{group
-              .state.maxHp}HP <EnemyGroupAttackTimer
+            [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
+              .value}/{group.state.hp.maxValue}HP <EnemyGroupAttackTimer
               attackTimerMs={group.state.attackTimerMs}
               attackFrequencyMs={group.enemy.attackFrequencyMs}
             />
@@ -87,8 +87,8 @@
       <ol>
         {#each wave.data.groups as group (group.id)}
           <li>
-            [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp}/{group
-              .state.maxHp}HP
+            [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
+              .value}/{group.state.hp.maxValue}HP
           </li>
         {/each}
       </ol>

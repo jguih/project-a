@@ -1,4 +1,5 @@
 import type { ZoneId } from './areas/zone-region.types';
+import { createResourcePool } from './common/resource-pool';
 import type { EnemyGroup, EnemyGroupDefinition } from './enemy-wave.types';
 
 export function buildEnemyGroupFromDefinition(
@@ -16,8 +17,7 @@ export function buildEnemyGroupFromDefinition(
     state: {
       activeAmount: definition.amount,
       attackTimerMs: 0,
-      hp,
-      maxHp,
+      hp: createResourcePool({ init: { value: hp, maxValue: maxHp } }),
     },
   };
 }

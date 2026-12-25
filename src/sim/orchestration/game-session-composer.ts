@@ -64,10 +64,12 @@ export function composeGameSession({
 
       // 3. Apply primary damage instances
       const vitalsEvents = vitalsController.applyIncomingDamage(primary.toVitals);
-      enemyWaveController.applyIncomingDamageToCurrentWave(primary.toEnemyWave);
+      const enemyWaveEvents = enemyWaveController.applyIncomingDamageToCurrentWave(
+        primary.toEnemyWave,
+      );
 
       // 4. Resolve secondary damage events
-      const effects = resolveCombatEvents(vitalsEvents, {
+      const effects = resolveCombatEvents([...vitalsEvents, ...enemyWaveEvents], {
         playerState: () => playerController.getPlayerStateSnapshot(),
       });
 

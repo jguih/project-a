@@ -1,3 +1,4 @@
+import type { EnemyWaveCombatEvent } from './common/combat-event.types';
 import type {
   DamageManifest,
   ResolvedDamageManifest,
@@ -8,6 +9,7 @@ import { buildQueue } from './data-structure/queue';
 import type {
   EnemyGroup,
   EnemyWaveBuilder,
+  EnemyWaveContext,
   EnemyWaveController,
   EnemyWaveId,
   EnemyWaveSnapshotCache,
@@ -38,6 +40,10 @@ function computeOutgoingDamage(group: Readonly<EnemyGroup>): number {
   return group.enemy.baseDamage * group.state.activeAmount;
 }
 
+function isGroupDefeated(group: EnemyGroup): boolean {
+  return group.state.hp.value === 0 && group.state.activeAmount === 0;
+}
+
 // #endregion
 
 function createEnemyWaveState(): EnemyWaveState {
@@ -49,9 +55,8 @@ function createEnemyWaveState(): EnemyWaveState {
 }
 
 function buildEnemyWave(
-  state: EnemyWaveState,
   waveId: EnemyWaveId,
-  cache: EnemyWaveSnapshotCache,
+  { cache, state }: EnemyWaveContext,
 ): EnemyWaveBuilder {
   let draft: WaveDraft = {
     wave: {
@@ -85,7 +90,7 @@ function buildEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnaps
           id: state.currentWave.id,
           groups: state.currentWave.groups.map((g) => ({
             ...g,
-            state: { ...g.state },
+            state: { ...g.state, hp: g.state.hp.getSnapshot() },
           })),
         }
       : null,
@@ -93,10 +98,10 @@ function buildEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnaps
   };
 }
 
-function getEnemyWaveStateSnapshot(
-  state: EnemyWaveState,
-  cache: EnemyWaveSnapshotCache,
-): EnemyWaveStateSnapshot {
+function getEnemyWaveStateSnapshot({
+  cache,
+  state,
+}: EnemyWaveContext): EnemyWaveStateSnapshot {
   if (cache.snapshot !== null) {
     return cache.snapshot;
   }
@@ -105,7 +110,7 @@ function getEnemyWaveStateSnapshot(
   return cache.snapshot;
 }
 
-function getRemainingEnemiesCount(state: EnemyWaveState) {
+function getRemainingEnemiesCount({ state }: EnemyWaveContext) {
   const queue = state.queue.getSnapshot();
   let enemiesLeft = 0;
 
@@ -140,19 +145,20 @@ function clearCurrentWave(state: EnemyWaveState, cache: EnemyWaveSnapshotCache):
 function getGroupFromManifest(
   state: EnemyWaveState,
   manifest: ResolvedDamageManifest,
-): EnemyGroup | null {
+): { group: EnemyGroup; waveId: EnemyWaveId } | null {
   const groupId = manifest.to.side === 'enemy' ? manifest.to.groupId : null;
   if (!groupId) return null;
 
-  const group = state.currentWave?.groups.find((g) => g.id === groupId);
-  return group ?? null;
+  if (!state.currentWave) return null;
+
+  const group = state.currentWave.groups.find((g) => g.id === groupId);
+  if (!group) return null;
+
+  const waveId = state.currentWave.id;
+  return { group, waveId };
 }
 
-function step(
-  state: EnemyWaveState,
-  cache: EnemyWaveSnapshotCache,
-  dtMs: number,
-): EnemyWaveStepResult {
+function step(dtMs: number, { cache, state }: EnemyWaveContext): EnemyWaveStepResult {
   if (state.currentWave === null) {
     dequeueNextWave(state, cache);
   }
@@ -203,39 +209,74 @@ function step(
 }
 
 function applyIncomingDamageToCurrentWave(
-  state: EnemyWaveState,
-  cache: EnemyWaveSnapshotCache,
   manifests: ResolvedDamageManifest[],
-): void {
-  if (manifests.length === 0) return;
+  { cache, state }: EnemyWaveContext,
+): EnemyWaveCombatEvent[] {
+  if (manifests.length === 0) return [];
+
+  const combatEvents: EnemyWaveCombatEvent[] = [];
 
   for (const manifest of manifests) {
     if (shouldIgnoreManifest(manifest)) continue;
 
-    const group = getGroupFromManifest(state, manifest);
-    if (!group) continue;
+    const groupData = getGroupFromManifest(state, manifest);
+    if (!groupData) continue;
+    const { group, waveId } = groupData;
 
-    group.state.hp = Math.max(0, group.state.hp - manifest.resolvedAmount);
-    group.state.activeAmount = computeGroupActiveAmount(
-      group.state.hp,
+    const hpDt = group.state.hp.sub(manifest.resolvedAmount);
+    const absoluteHpDt = Math.abs(hpDt);
+    const overkill = manifest.resolvedAmount - absoluteHpDt;
+    const prevActiveAmount = group.state.activeAmount;
+    const nextActiveAmount = computeGroupActiveAmount(
+      group.state.hp.value,
       group.enemy.baseHp,
       group.amount,
     );
+    const unitsKilled = prevActiveAmount - nextActiveAmount;
+
+    group.state.activeAmount = nextActiveAmount;
+
+    combatEvents.push({
+      kind: 'enemy-group-damaged',
+      hpDelta: absoluteHpDt,
+      groupId: group.id,
+      waveId,
+      unitsKilled,
+      overkill,
+      manifestId: manifest.id,
+    });
+
+    if (isGroupDefeated(group)) {
+      combatEvents.push({
+        kind: 'group-defeated',
+        groupId: group.id,
+        waveId,
+      });
+    }
   }
 
-  cache.invalidate();
+  if (combatEvents.length > 0) {
+    cache.invalidate();
+  }
+
+  return combatEvents;
 }
 
 export function createEnemyWaveController(): EnemyWaveController {
   const state = createEnemyWaveState();
   const cache: EnemyWaveSnapshotCache = createSnapshotCache();
 
+  const ctx: EnemyWaveContext = {
+    state,
+    cache,
+  };
+
   return {
-    buildEnemyWave: (waveId) => buildEnemyWave(state, waveId, cache),
-    getEnemyWaveStateSnapshot: () => getEnemyWaveStateSnapshot(state, cache),
-    getRemainingEnemiesCount: () => getRemainingEnemiesCount(state),
-    step: (dtMs) => step(state, cache, dtMs),
+    buildEnemyWave: (waveId) => buildEnemyWave(waveId, ctx),
+    getEnemyWaveStateSnapshot: () => getEnemyWaveStateSnapshot(ctx),
+    getRemainingEnemiesCount: () => getRemainingEnemiesCount(ctx),
+    step: (dtMs) => step(dtMs, ctx),
     applyIncomingDamageToCurrentWave: (manifests) =>
-      applyIncomingDamageToCurrentWave(state, cache, manifests),
+      applyIncomingDamageToCurrentWave(manifests, ctx),
   };
 }

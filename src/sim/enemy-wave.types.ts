@@ -1,7 +1,9 @@
+import type { EnemyWaveCombatEvent } from './common/combat-event.types';
 import type {
   DamageManifest,
   ResolvedDamageManifest,
 } from './common/damage-manifest.types'; // Note: verify 'damange' spelling if your file is 'damage-manifest.types'
+import type { ResourcePool, ResourcePoolSnapshot } from './common/resource-pool';
 import type { StateSnapshotCache } from './common/snapshot-cache';
 import type { Queue, QueueSnapshot } from './data-structure/queue.types';
 import type { Enemy } from './entity/enemy';
@@ -33,9 +35,13 @@ export type EnemyGroupState = {
   /** Number of enemies still alive in this group; decrements as the group takes damage. */
   activeAmount: number;
   /** Current remaining health pool for the group. */
-  hp: number;
-  /** Initial health pool for the group (typically `enemy.baseHp * amount`). */
-  maxHp: number;
+  hp: ResourcePool;
+};
+
+export type EnemyGroupStateSnapshot = {
+  attackTimerMs: number;
+  activeAmount: number;
+  hp: ResourcePoolSnapshot;
 };
 
 /** Unique identifier for an instantiated {@link EnemyGroup} within a wave or zone. */
@@ -51,6 +57,13 @@ export type EnemyGroup = EnemyGroupDefinition & {
   id: EnemyGroupId;
   /** Live simulation state updated by {@link EnemyWaveController.step} and damage application. */
   state: EnemyGroupState;
+};
+
+export type EnemyGroupSnapshot = {
+  amount: number;
+  enemy: Enemy;
+  id: EnemyGroupId;
+  state: EnemyGroupStateSnapshot;
 };
 
 // #endregion
@@ -70,7 +83,10 @@ export type EnemyWave = Readonly<{
   id: EnemyWaveId;
 }>;
 
-export type EnemyWaveSnapshot = EnemyWave;
+export type EnemyWaveSnapshot = {
+  groups: Array<EnemyGroupSnapshot>;
+  id: EnemyWaveId;
+};
 
 /**
  * FIFO queue of pending {@link EnemyWave} batches awaiting dispatch.
@@ -152,6 +168,11 @@ export type EnemyWaveStepResult = Readonly<{
   manifests: DamageManifest[];
 }>;
 
+export type EnemyWaveContext = {
+  state: EnemyWaveState;
+  cache: EnemyWaveSnapshotCache;
+};
+
 /**
  * Orchestration boundary for constructing waves, advancing combat ticks, and inspecting state.
  */
@@ -182,7 +203,9 @@ export interface EnemyWaveController {
    *
    * @param manifests - Damage manifests after resolution/mitigation.
    */
-  applyIncomingDamageToCurrentWave: (manifests: ResolvedDamageManifest[]) => void;
+  applyIncomingDamageToCurrentWave: (
+    manifests: ResolvedDamageManifest[],
+  ) => EnemyWaveCombatEvent[];
 }
 
 // #endregion
