@@ -34,7 +34,7 @@ describe('CombatResolver - Damage Manifests', () => {
     };
     const context: ResolveCombatEventsContext = {
       playerState: () => ({
-        shieldThornsThreshold: {
+        reflectCharge: {
           value: 25,
           maxValue: 100,
           lastValueDt: 0,

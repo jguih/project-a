@@ -97,8 +97,7 @@
   <div class="shield-frame">
     <Shield onClick={() => handleOnClickShield()} />
     <p class="text-truncate">
-      {gameState.player.shieldThornsThreshold.value}/{gameState.player
-        .shieldThornsThreshold.maxValue}
+      {gameState.player.reflectCharge.value}/{gameState.player.reflectCharge.maxValue}
     </p>
   </div>
 </main>

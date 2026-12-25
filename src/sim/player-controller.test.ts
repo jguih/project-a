@@ -13,8 +13,8 @@ describe('PlayerController - Process Player Action', () => {
     const after = player.getPlayerStateSnapshot();
 
     // Assert
-    expect(before.shieldThornsThreshold.value).toBe(0);
-    expect(after.shieldThornsThreshold.value).toBeGreaterThan(0);
+    expect(before.reflectCharge.value).toBe(0);
+    expect(after.reflectCharge.value).toBeGreaterThan(0);
   });
 });
 

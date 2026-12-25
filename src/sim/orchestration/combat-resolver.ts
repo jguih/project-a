@@ -4,7 +4,6 @@ import type {
   DamageManifest,
   ResolvedDamageManifest,
 } from '../common/damage-manifest.types';
-import type { PlayerStateSnapshot } from '../player-controller.type';
 import type {
   ManifestsResolverResult,
   ResolveCombatEventsContext,
@@ -12,15 +11,36 @@ import type {
 
 // #region Rules
 
+const THORNS_TUNING = {
+  /** Base thorns even when the bar is empty (0.2 = 20%) */
+  baseThornsRatio: 0.2,
+  /** Extra thorns added as the bar fills (0.2 + 0.2 = 50% at 25/25) */
+  reflectChargeBonusRatio: 0.3,
+  /** Flat threshold points lost per enemy hit (try 1, 2, or 5) */
+  reflectChargeDrainPerHit: 1,
+} as const;
+
+type ReflectChargeState = Readonly<{
+  value: number;
+  maxValue: number;
+}>;
+
 function computeThornsDamage(
   totalDamageTaken: number,
-  playerState: PlayerStateSnapshot,
+  threshold: Readonly<{ value: number; maxValue: number }>,
 ): number {
-  const { value, maxValue } = playerState.shieldThornsThreshold;
-  if (totalDamageTaken <= 0 || value <= 0 || maxValue <= 0) return 0;
+  if (totalDamageTaken <= 0) return 0;
 
-  const ratio = value / maxValue;
-  return totalDamageTaken * ratio;
+  const fillRatio =
+    threshold.maxValue > 0 ? Math.min(1, threshold.value / threshold.maxValue) : 0;
+  const thornsRatio =
+    THORNS_TUNING.baseThornsRatio + THORNS_TUNING.reflectChargeBonusRatio * fillRatio;
+
+  return totalDamageTaken * thornsRatio;
+}
+
+function computeReflectChargeDrain(reflectCharge: ReflectChargeState): number {
+  return Math.min(reflectCharge.value, THORNS_TUNING.reflectChargeDrainPerHit);
 }
 
 /** Process the resolved damage before it goes into the resolved manifest */
@@ -71,14 +91,14 @@ export function resolveDamageManifests(
 
 function resolveVitalsCombatEvent(
   event: VitalsCombatEvent,
-  context: ResolveCombatEventsContext,
+  reflectCharge: ReflectChargeState,
   buckets: ReactionBuckets,
-): void {
+): number {
   const totalDamageTaken = event.hpDt + event.shieldDt;
-  if (totalDamageTaken <= 0) return;
+  if (totalDamageTaken <= 0) return 0;
 
   if (event.attacker) {
-    const thornsDamage = computeThornsDamage(totalDamageTaken, context.playerState());
+    const thornsDamage = computeThornsDamage(totalDamageTaken, reflectCharge);
     const resolvedAmount = processResolvedDamage(thornsDamage);
 
     if (resolvedAmount > 0) {
@@ -92,10 +112,14 @@ function resolveVitalsCombatEvent(
     }
   }
 
-  buckets.toPlayerState.push({
-    kind: 'drain-threshold',
-    amount: 1,
-  });
+  const drainAmount = computeReflectChargeDrain(reflectCharge);
+  if (drainAmount > 0)
+    buckets.toPlayerState.push({
+      kind: 'drain-reflect-charge',
+      amount: drainAmount,
+    });
+
+  return drainAmount;
 }
 
 export function resolveCombatEvents(
@@ -108,9 +132,17 @@ export function resolveCombatEvents(
     toPlayerState: [],
   };
 
+  const { value, maxValue } = context.playerState().reflectCharge;
+  let remainingThreshold = value;
+
   for (const event of events) {
     if (event.kind === 'player-damaged') {
-      resolveVitalsCombatEvent(event, context, buckets);
+      const drained = resolveVitalsCombatEvent(
+        event,
+        { value: remainingThreshold, maxValue },
+        buckets,
+      );
+      remainingThreshold -= drained;
     }
   }
 

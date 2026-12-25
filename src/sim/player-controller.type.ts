@@ -12,12 +12,12 @@ export type PlayerInputQueue = Readonly<Queue<PlayerInputEvent>>;
 export type PlayerStateSnapshotCache = StateSnapshotCache<PlayerStateSnapshot>;
 
 export type PlayerState = {
-  shieldThornsThreshold: ResourcePool;
+  reflectCharge: ResourcePool;
   inputQueue: PlayerInputQueue;
 };
 
 export type PlayerStateSnapshot = Readonly<{
-  shieldThornsThreshold: ResourcePoolSnapshot;
+  reflectCharge: ResourcePoolSnapshot;
 }>;
 
 export type PlayerStateContext = {
@@ -27,7 +27,7 @@ export type PlayerStateContext = {
 
 export type PlayerController = {
   getPlayerStateSnapshot: () => PlayerStateSnapshot;
-  resetShieldThornsThreshold: () => void;
+  resetReflectCharge: () => void;
   step: (dtMs: number) => void;
   processPlayerAction: (payload: PlayerActionPayload) => void;
   reset: () => void;

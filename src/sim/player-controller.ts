@@ -16,13 +16,13 @@ import type {
 
 function createPlayerState(): PlayerState {
   return {
-    shieldThornsThreshold: createResourcePool({ init: { value: 0, maxValue: 25 } }),
+    reflectCharge: createResourcePool({ init: { value: 0, maxValue: 25 } }),
     inputQueue: buildQueue(),
   };
 }
 
 function resetPlayerState(state: PlayerState): void {
-  state.shieldThornsThreshold = createResourcePool({
+  state.reflectCharge = createResourcePool({
     init: { value: 0, maxValue: 25 },
   });
   state.inputQueue = buildQueue();
@@ -37,7 +37,7 @@ function getPlayerStateSnapshot({
   }
 
   cache.snapshot = {
-    shieldThornsThreshold: state.shieldThornsThreshold.getSnapshot(),
+    reflectCharge: state.reflectCharge.getSnapshot(),
   };
   return cache.snapshot;
 }
@@ -47,7 +47,7 @@ function handlePlayerInputEvent(
   { cache, state }: PlayerStateContext,
 ): void {
   if (event.action === 'click-on-shield') {
-    state.shieldThornsThreshold.add(1);
+    state.reflectCharge.add(1);
     cache.invalidate();
   }
 }
@@ -66,8 +66,8 @@ function step(dtMs: number, ctx: PlayerStateContext): void {
   }
 }
 
-function resetShieldThornsThreshold({ cache, state }: PlayerStateContext): void {
-  state.shieldThornsThreshold.sub(state.shieldThornsThreshold.value);
+function resetReflectCharge({ cache, state }: PlayerStateContext): void {
+  state.reflectCharge.sub(state.reflectCharge.value);
   cache.invalidate();
 }
 
@@ -93,12 +93,17 @@ function applyEffects(
   effects: PlayerStateCombatEffect[],
   { cache, state }: PlayerStateContext,
 ): void {
+  if (effects.length === 0) return;
+
+  let changed = false;
+
   for (const effect of effects) {
-    if (effect.kind === 'drain-threshold') {
-      state.shieldThornsThreshold.sub(effect.amount);
-      cache.invalidate();
+    if (effect.kind === 'drain-reflect-charge') {
+      state.reflectCharge.sub(effect.amount);
+      changed = true;
     }
   }
+  if (changed) cache.invalidate();
 }
 
 export function createPlayerController(): PlayerController {
@@ -111,7 +116,7 @@ export function createPlayerController(): PlayerController {
 
   return {
     getPlayerStateSnapshot: () => getPlayerStateSnapshot(ctx),
-    resetShieldThornsThreshold: () => resetShieldThornsThreshold(ctx),
+    resetReflectCharge: () => resetReflectCharge(ctx),
     step: (dtMs) => step(dtMs, ctx),
     processPlayerAction: (payload) => processPlayerAction(payload, ctx),
     reset: () => resetPlayerState(state),

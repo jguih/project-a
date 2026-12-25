@@ -16,13 +16,13 @@ export const ENEMY = {
   ZMB: {
     accronym: 'ZMB',
     baseHp: 50,
-    baseDamage: 2,
+    baseDamage: 5,
     attackFrequencyMs: 1000,
   },
   SKL: {
     accronym: 'SKL',
     baseHp: 25,
-    baseDamage: 2,
+    baseDamage: 10,
     attackFrequencyMs: 600,
   },
 } as const satisfies Record<Enemy['accronym'], Enemy>;
