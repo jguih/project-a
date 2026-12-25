@@ -322,7 +322,7 @@ describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
     // Act
     const s1 = controller.getEnemyWaveStateSnapshot();
     const s2 = controller.getEnemyWaveStateSnapshot();
-    controller.step(500); // advances attackTimerMs only
+    controller.step(50); // advances attackTimerMs only
     const s3 = controller.getEnemyWaveStateSnapshot();
 
     // Assert

@@ -18,6 +18,11 @@ function computeThornsDamage(dmgDt: number, playerState: PlayerStateSnapshot): n
   return rawAmount >= 0 ? rawAmount : rawAmount * -1;
 }
 
+/** Process the resolved damage before it goes into the resolved manifest */
+function processResolvedDamage(dmg: number): number {
+  return Math.ceil(dmg);
+}
+
 // #endregion
 
 let seq = 0;
@@ -43,7 +48,7 @@ function handleFromEnemyManifest(
       manifest: {
         ...manifest,
         id: damageIdGenerator.next(),
-        resolvedAmount: manifest.amount,
+        resolvedAmount: processResolvedDamage(manifest.amount),
       },
     });
 
@@ -114,7 +119,7 @@ export function resolveThornsManifests(
     resolved.push({
       ...manifest,
       id: damageIdGenerator.next(),
-      resolvedAmount: thornsDamage,
+      resolvedAmount: processResolvedDamage(thornsDamage),
     });
   }
 
