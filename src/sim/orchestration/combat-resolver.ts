@@ -7,6 +7,7 @@ import type {
 import type {
   ManifestsResolverResult,
   ResolveCombatEventsContext,
+  ResolveDamageManifestsContext,
 } from './combat-resolver.types';
 
 // #region Rules
@@ -27,12 +28,14 @@ type ReflectChargeState = Readonly<{
 
 function computeThornsDamage(
   totalDamageTaken: number,
-  threshold: Readonly<{ value: number; maxValue: number }>,
+  reflectCharge: ReflectChargeState,
 ): number {
   if (totalDamageTaken <= 0) return 0;
 
   const fillRatio =
-    threshold.maxValue > 0 ? Math.min(1, threshold.value / threshold.maxValue) : 0;
+    reflectCharge.maxValue > 0
+      ? Math.min(1, reflectCharge.value / reflectCharge.maxValue)
+      : 0;
   const thornsRatio =
     THORNS_TUNING.baseThornsRatio + THORNS_TUNING.reflectChargeBonusRatio * fillRatio;
 
@@ -56,7 +59,11 @@ function nextManifestId(): string {
   return `damage-manifest:${manifestSeq++}`;
 }
 
-function resolveEnemyManifest(manifest: DamageManifest): ResolvedDamageManifest | null {
+function resolveEnemyManifest(
+  manifest: DamageManifest,
+  fullReflectModeActive: boolean,
+): ResolvedDamageManifest | null {
+  console.warn('resolving enemy manifest with', fullReflectModeActive);
   if (
     manifest.from.side !== 'enemy' ||
     manifest.kind !== 'attack' ||
@@ -65,22 +72,27 @@ function resolveEnemyManifest(manifest: DamageManifest): ResolvedDamageManifest 
     return null;
   }
 
+  const rawAmount = fullReflectModeActive ? manifest.amount * 0.5 : manifest.amount;
+
   return {
     ...manifest,
     id: nextManifestId(),
-    resolvedAmount: processResolvedDamage(manifest.amount),
+    resolvedAmount: processResolvedDamage(rawAmount),
   };
 }
 
 export function resolveDamageManifests(
   incomingManifests: DamageManifest[],
+  context: ResolveDamageManifestsContext,
 ): ManifestsResolverResult {
   const toVitals: ResolvedDamageManifest[] = [];
   const toEnemyWave: ResolvedDamageManifest[] = [];
 
+  const fullReflectModeActive = context.playerState().fullReflectModeActive;
+
   for (const manifest of incomingManifests) {
     if (manifest.from.side === 'enemy') {
-      const resolved = resolveEnemyManifest(manifest);
+      const resolved = resolveEnemyManifest(manifest, fullReflectModeActive);
       if (resolved !== null) toVitals.push(resolved);
     }
     // Player-originated manifests are not handled yet.
@@ -99,7 +111,9 @@ function resolveVitalsCombatEvent(
   if (totalDamageTaken <= 0) return 0;
 
   if (event.attacker) {
-    const thornsDamage = computeThornsDamage(totalDamageTaken, reflectCharge);
+    const thornsDamage = fullReflectModeActive
+      ? event.resolvedManifestAmount
+      : computeThornsDamage(totalDamageTaken, reflectCharge);
     const resolvedAmount = processResolvedDamage(thornsDamage);
 
     if (resolvedAmount > 0) {

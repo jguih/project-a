@@ -60,7 +60,9 @@ export function composeGameSession({
       const { manifests } = enemyWaveController.step(dtMs);
 
       // 2. Resolve damage manifests
-      const primary = resolveDamageManifests(manifests);
+      const primary = resolveDamageManifests(manifests, {
+        playerState: () => playerController.getPlayerStateSnapshot(),
+      });
 
       // 3. Apply primary damage instances
       const vitalsEvents = vitalsController.applyIncomingDamage(primary.toVitals);

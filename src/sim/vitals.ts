@@ -124,6 +124,7 @@ function applyIncomingDamage(
       shieldDt: resolvedShieldDt,
       kind: 'player-damaged',
       manifestId: manifest.id,
+      resolvedManifestAmount: manifest.resolvedAmount,
     });
   }
 

@@ -9,3 +9,5 @@ export type ManifestsResolverResult = {
 export type ResolveCombatEventsContext = Readonly<{
   playerState: () => PlayerStateSnapshot;
 }>;
+
+export type ResolveDamageManifestsContext = ResolveCombatEventsContext;
