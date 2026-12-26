@@ -16,34 +16,54 @@ import type {
 
 // #region Rules
 
-const REFLECT_CHARGE_TUNING = {
+const PLAYER_STATE_CONFIG = {
   chargePerClick: 1,
   fullReflectModeDurationMs: 3000,
+  brokenStateDurationMs: 6000,
 } as const;
 
+function resetShieldCharges(state: PlayerState) {
+  state.reflectCharge.sub(state.reflectCharge.value);
+}
+
 const isInFullReflectMode = (state: PlayerState) =>
-  state.fullReflectTimerMs > 0 && state.fullReflectModeActive;
+  state.fullReflectTimerMs > 0 && state.shieldState === 'full-reflect';
 
 function shouldActiveFullReflectMode(state: PlayerState) {
   return (
     state.reflectCharge.value === state.reflectCharge.maxValue &&
-    !isInFullReflectMode(state)
+    state.shieldState === 'whole'
   );
 }
 
 function shouldDeactivateFullReflectMode(state: PlayerState) {
-  return state.fullReflectModeActive && state.fullReflectTimerMs <= 0;
+  return state.shieldState === 'full-reflect' && state.fullReflectTimerMs <= 0;
 }
 
 function activateFullReflectMode(state: PlayerState) {
-  state.fullReflectTimerMs += REFLECT_CHARGE_TUNING.fullReflectModeDurationMs;
-  state.fullReflectModeActive = true;
+  state.fullReflectTimerMs = PLAYER_STATE_CONFIG.fullReflectModeDurationMs;
+  state.shieldState = 'full-reflect';
 }
 
 function deactivateFullReflectMode(state: PlayerState) {
   state.fullReflectTimerMs = 0;
-  state.fullReflectModeActive = false;
-  state.reflectCharge.sub(state.reflectCharge.value);
+  state.shieldState = 'whole';
+  resetShieldCharges(state);
+}
+
+function breakShield(state: PlayerState) {
+  state.shieldState = 'broken';
+  state.brokenStateTimerMs = PLAYER_STATE_CONFIG.brokenStateDurationMs;
+  resetShieldCharges(state);
+}
+
+function recoverShield(state: PlayerState) {
+  state.shieldState = 'whole';
+  state.brokenStateTimerMs = 0;
+}
+
+function shouldRecoverShield(state: PlayerState): boolean {
+  return state.shieldState === 'broken' && state.brokenStateTimerMs <= 0;
 }
 
 // #endregion
@@ -53,7 +73,8 @@ function createPlayerState(): PlayerState {
     reflectCharge: createResourcePool({ init: { value: 0, maxValue: 25 } }),
     fullReflectTimerMs: 0,
     fullReflectAccMs: 0,
-    fullReflectModeActive: false,
+    shieldState: 'whole',
+    brokenStateTimerMs: 0,
     inputQueue: buildQueue(),
   };
 }
@@ -74,8 +95,7 @@ function getPlayerStateSnapshot({
   }
 
   cache.snapshot = {
-    fullReflectTimerMs: state.fullReflectTimerMs,
-    fullReflectModeActive: state.fullReflectModeActive,
+    ...state,
     reflectCharge: state.reflectCharge.getSnapshot(),
   };
 
@@ -87,29 +107,53 @@ function handlePlayerInputEvent(
   { cache, state }: PlayerStateContext,
 ): void {
   if (event.action === 'click-on-shield') {
-    state.reflectCharge.add(REFLECT_CHARGE_TUNING.chargePerClick);
+    state.reflectCharge.add(PLAYER_STATE_CONFIG.chargePerClick);
     cache.invalidate();
   }
 }
 
-function step(dtMs: number, ctx: PlayerStateContext): void {
-  const { state, cache } = ctx;
+function handleShieldStateTransitions(
+  dtMs: number,
+  { cache, state }: PlayerStateContext,
+) {
+  if (state.shieldState === 'broken') {
+    state.brokenStateTimerMs = Math.max(0, state.brokenStateTimerMs - dtMs);
+    cache.invalidate();
+
+    if (shouldRecoverShield(state)) {
+      recoverShield(state);
+      cache.invalidate();
+      return;
+    }
+  }
 
   if (shouldDeactivateFullReflectMode(state)) {
     deactivateFullReflectMode(state);
     cache.invalidate();
-  } else if (shouldActiveFullReflectMode(state)) {
+    return;
+  }
+
+  if (shouldActiveFullReflectMode(state)) {
     activateFullReflectMode(state);
     cache.invalidate();
-  } else if (isInFullReflectMode(state)) {
-    state.fullReflectTimerMs = Math.max(0, state.fullReflectTimerMs - dtMs);
-    state.fullReflectAccMs += dtMs;
-
-    if (state.fullReflectAccMs >= 100) {
-      state.fullReflectAccMs = 0;
-      cache.invalidate();
-    }
+    return;
   }
+
+  if (!isInFullReflectMode(state)) return;
+
+  state.fullReflectTimerMs = Math.max(0, state.fullReflectTimerMs - dtMs);
+  state.fullReflectAccMs += dtMs;
+
+  if (state.fullReflectAccMs < 100) return;
+
+  state.fullReflectAccMs = 0;
+  cache.invalidate();
+}
+
+function step(dtMs: number, ctx: PlayerStateContext): void {
+  const { state } = ctx;
+
+  handleShieldStateTransitions(dtMs, ctx);
 
   for (
     let event = state.inputQueue.dequeue();
@@ -157,6 +201,11 @@ function applyEffects(
     if (effect.kind === 'drain-reflect-charge' && !isInFullReflectMode(state)) {
       state.reflectCharge.sub(effect.amount);
       changed = true;
+      continue;
+    }
+
+    if (effect.kind === 'break-shield') {
+      breakShield(state);
     }
   }
 

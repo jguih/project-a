@@ -122,8 +122,15 @@ function applyIncomingDamage(
       shieldDt: resolvedShieldDt,
       kind: 'player-damaged',
       manifestId: manifest.id,
-      resolvedManifestAmount: manifest.resolvedAmount,
     });
+
+    if (state.hp.value <= 0) {
+      events.push({
+        kind: 'player-defeated',
+        attacker: manifest.from,
+        manifestId: manifest.id,
+      });
+    }
   }
 
   if (changed) {

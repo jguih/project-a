@@ -1,18 +1,22 @@
 import type { DamageActor, ResolvedDamageManifest } from './damage-manifest.types';
 
-export type VitalsCombatEvent = Readonly<{
-  kind: 'player-damaged';
-  /** Ties back to the unique ResolvedDamageManifest */
-  manifestId: string;
-  /** Resolved damage from the original damage manifest */
-  resolvedManifestAmount: number;
-  /** Which enemy group landed the hit, or null for non-group damage */
-  attacker: Readonly<DamageActor> | null;
-  /** `Absolute` amount subtracted from shield */
-  shieldDt: number;
-  /** `Absolute` amount subtracted from hp */
-  hpDt: number;
-}>;
+export type VitalsCombatEvent =
+  | Readonly<{
+      kind: 'player-damaged';
+      /** Ties back to the unique ResolvedDamageManifest */
+      manifestId: string;
+      /** Which enemy group landed the hit, or null for non-group damage */
+      attacker: Readonly<DamageActor> | null;
+      /** `Absolute` amount subtracted from shield */
+      shieldDt: number;
+      /** `Absolute` amount subtracted from hp */
+      hpDt: number;
+    }>
+  | Readonly<{
+      kind: 'player-defeated';
+      manifestId: string;
+      attacker: Readonly<DamageActor> | null;
+    }>;
 
 export type EnemyWaveCombatEvent =
   | Readonly<{

@@ -26,7 +26,7 @@ const computeTotalDamageTaken = (event: VitalsCombatEvent) => {
 
 const applyFullReflectMode: ComputeThornsDamageRule = (
   totalDamageTaken,
-  { event, playerState },
+  { playerState },
 ) => {
   const computeThornsDamage = () => {
     const fillRatio = Math.min(
@@ -40,7 +40,7 @@ const applyFullReflectMode: ComputeThornsDamageRule = (
   };
 
   const thornsDamage = playerState.fullReflectModeActive
-    ? event.resolvedManifestAmount
+    ? totalDamageTaken
     : computeThornsDamage();
 
   return thornsDamage;

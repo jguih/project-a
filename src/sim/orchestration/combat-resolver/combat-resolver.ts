@@ -78,25 +78,31 @@ function resolveVitalsCombatEvent(
   buckets: ReactionBuckets,
   playerState: PlayerStateSnapshot,
 ) {
-  const totalDamageTaken = event.hpDt + event.shieldDt;
-  if (totalDamageTaken <= 0) return 0;
+  if (event.kind === 'player-damaged') {
+    const totalDamageTaken = event.hpDt + event.shieldDt;
+    if (totalDamageTaken <= 0) return 0;
 
-  if (event.attacker) {
-    const thornsDamage = computeThornsDamage({ event, playerState });
+    if (event.attacker) {
+      const thornsDamage = computeThornsDamage({ event, playerState });
 
-    buckets.toEnemy.push({
-      id: nextManifestId(),
-      from: { side: 'player' },
-      to: event.attacker,
-      kind: 'thorns',
-      resolvedAmount: thornsDamage,
+      buckets.toEnemy.push({
+        id: nextManifestId(),
+        from: { side: 'player' },
+        to: event.attacker,
+        kind: 'thorns',
+        resolvedAmount: thornsDamage,
+      });
+    }
+
+    buckets.toPlayerState.push({
+      kind: 'drain-reflect-charge',
+      amount: computeReflectChargeDrain(),
+    });
+  } else if (event.kind === 'player-defeated') {
+    buckets.toPlayerState.push({
+      kind: 'break-shield',
     });
   }
-
-  buckets.toPlayerState.push({
-    kind: 'drain-reflect-charge',
-    amount: computeReflectChargeDrain(),
-  });
 }
 
 export function resolveCombatEvents(
@@ -110,7 +116,7 @@ export function resolveCombatEvents(
   };
 
   for (const event of events) {
-    if (event.kind === 'player-damaged') {
+    if (event.kind === 'player-damaged' || event.kind === 'player-defeated') {
       resolveVitalsCombatEvent(event, buckets, context.playerState());
     }
   }

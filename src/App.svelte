@@ -97,10 +97,13 @@
   <div class="shield-frame">
     <Shield
       onClick={() => handleOnClickShield()}
-      fullReflectModeActive={gameState.player.fullReflectModeActive}
+      fullReflectModeActive={gameState.player.shieldState === 'full-reflect'}
     />
     <p class="text-truncate">
       {gameState.player.reflectCharge.value}/{gameState.player.reflectCharge.maxValue}
+    </p>
+    <p>
+      {gameState.player.shieldState}
     </p>
   </div>
 </main>

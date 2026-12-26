@@ -6,8 +6,7 @@ export type VitalsCombatEffect =
 
 export type PlayerStateCombatEffect =
   | Readonly<{ kind: 'drain-reflect-charge'; amount: number }>
-  | Readonly<{ kind: 'add-reflect-charge'; amount: number }>
-  | Readonly<{ kind: 'reset-reflect-charge' }>;
+  | Readonly<{ kind: 'break-shield' }>;
 
 export type ReactionBuckets = Readonly<{
   toEnemy: ResolvedDamageManifest[];

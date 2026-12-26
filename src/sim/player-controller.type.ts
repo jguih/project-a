@@ -11,18 +11,24 @@ export type PlayerInputQueue = Readonly<Queue<PlayerInputEvent>>;
 
 export type PlayerStateSnapshotCache = StateSnapshotCache<PlayerStateSnapshot>;
 
+export type ShieldState = 'broken' | 'whole' | 'full-reflect';
+
 export type PlayerState = {
+  /** Pool of reflect charge resource that interacts with thorns damage. */
   reflectCharge: ResourcePool;
+  /** Time in MS remaining for full reflect mode. */
   fullReflectTimerMs: number;
-  fullReflectModeActive: boolean;
+  /** Accumulator for the full reflect timer. Used to invalidate snapshto cache. */
   fullReflectAccMs: number;
+  shieldState: ShieldState;
+  brokenStateTimerMs: number;
   inputQueue: PlayerInputQueue;
 };
 
 export type PlayerStateSnapshot = Readonly<{
   fullReflectTimerMs: number;
-  fullReflectModeActive: boolean;
   reflectCharge: ResourcePoolSnapshot;
+  shieldState: ShieldState;
 }>;
 
 export type PlayerStateContext = {
