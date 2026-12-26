@@ -11,7 +11,7 @@ export type EnemyWaveCombatEffect =
   | Readonly<{ kind: 'resume' }>
   | Readonly<{ kind: 'thorns'; resolvedManifest: ResolvedDamageManifest }>;
 
-export type ReactionBuckets = Readonly<{
+export type EffectsBuckets = Readonly<{
   toEnemyWave: EnemyWaveCombatEffect[];
   toVitals: VitalsCombatEffect[];
   toPlayerState: PlayerStateCombatEffect[];

@@ -1,4 +1,4 @@
-import type { ReactionBuckets } from '../../common/combat-effects.types';
+import type { EffectsBuckets } from '../../common/combat-effects.types';
 import type { CombatEvent } from '../../common/combat-event.types';
 import type { DamageManifest } from '../../common/damage-manifest.types';
 import type { PlayerStateSnapshot } from '../../player-controller.type';
@@ -83,22 +83,22 @@ export function resolveDamageManifests(
 
 function resolveCombatEvent(
   event: CombatEvent,
-  buckets: ReactionBuckets,
+  effects: EffectsBuckets,
   playerState: PlayerStateSnapshot,
 ) {
   switch (event.kind) {
     case 'player-defeated': {
-      buckets.toPlayerState.push({
+      effects.toPlayerState.push({
         kind: 'break-shield',
       });
-      buckets.toEnemyWave.push({ kind: 'pause' });
+      effects.toEnemyWave.push({ kind: 'pause' });
       break;
     }
     case 'shield-recovered': {
-      buckets.toVitals.push({
+      effects.toVitals.push({
         kind: 'reset',
       });
-      buckets.toEnemyWave.push({ kind: 'resume' });
+      effects.toEnemyWave.push({ kind: 'resume' });
       break;
     }
     case 'player-damaged': {
@@ -119,7 +119,7 @@ function resolveCombatEvent(
         playerState,
       });
 
-      buckets.toEnemyWave.push({
+      effects.toEnemyWave.push({
         kind: 'thorns',
         resolvedManifest: {
           id: nextManifestId(),
@@ -130,7 +130,7 @@ function resolveCombatEvent(
         },
       });
 
-      buckets.toPlayerState.push({
+      effects.toPlayerState.push({
         kind: 'drain-reflect-charge',
         amount: computeReflectChargeDrain(),
       });
@@ -143,16 +143,16 @@ function resolveCombatEvent(
 export function resolveCombatEvents(
   events: CombatEvent[],
   context: ResolveCombatEventsContext,
-): ReactionBuckets {
-  const buckets: ReactionBuckets = {
+): EffectsBuckets {
+  const effects: EffectsBuckets = {
     toEnemyWave: [],
     toVitals: [],
     toPlayerState: [],
   };
 
   for (const event of events) {
-    resolveCombatEvent(event, buckets, context.playerState());
+    resolveCombatEvent(event, effects, context.playerState());
   }
 
-  return buckets;
+  return effects;
 }
