@@ -8,7 +8,8 @@ const THORNS_TUNING = {
   reflectChargeBonusRatio: 0.3,
   /** Flat threshold points lost per enemy hit */
   reflectChargeDrainPerHit: 1,
-  damageOnFullReflect: 10,
+  /** Total damage taken is multiplied by this value when in 'full-reflect' mode */
+  fullReflectModifier: 2,
 } as const;
 
 type ComputeThornsDamageRule = (
@@ -17,20 +18,15 @@ type ComputeThornsDamageRule = (
 ) => number;
 
 type ComputeThornsDamageArgs = {
-  event: VitalsCombatEvent;
+  event?: VitalsCombatEvent;
   playerState: PlayerStateSnapshot;
 };
 
-const computeTotalDamageTaken = (event: VitalsCombatEvent) => {
-  if (event.kind !== 'player-damaged') return 0;
-  return event.hpDt + event.shieldDt;
-};
-
-const applyFullReflectMode: ComputeThornsDamageRule = (
+const applyReflectCharge: ComputeThornsDamageRule = (
   totalDamageTaken,
   { playerState },
 ) => {
-  const computeThornsDamage = () => {
+  const calculateThorns = () => {
     const fillRatio = Math.min(
       1,
       playerState.reflectCharge.value / playerState.reflectCharge.maxValue,
@@ -41,24 +37,24 @@ const applyFullReflectMode: ComputeThornsDamageRule = (
     return totalDamageTaken * thornsRatio;
   };
 
-  const thornsDamage =
-    playerState.shieldState === 'full-reflect'
-      ? THORNS_TUNING.damageOnFullReflect
-      : computeThornsDamage();
-
-  return thornsDamage;
+  return playerState.shieldState === 'full-reflect'
+    ? totalDamageTaken * 2
+    : calculateThorns();
 };
 
 const ceil: ComputeThornsDamageRule = (totalDamageTaken) => {
   return Math.ceil(totalDamageTaken);
 };
 
-const computeThornsDamageRules = [applyFullReflectMode, ceil];
+const computeThornsDamageRules = [applyReflectCharge, ceil];
 
-export function computeThornsDamage(args: ComputeThornsDamageArgs): number {
+export function computeThornsDamage(
+  rawAmount: number,
+  args: ComputeThornsDamageArgs,
+): number {
   const resolvedAmount = computeThornsDamageRules.reduce((prev, rule) => {
     return rule(prev, args);
-  }, computeTotalDamageTaken(args.event));
+  }, rawAmount);
 
   return resolvedAmount;
 }
