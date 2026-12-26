@@ -93,43 +93,51 @@ function applyIncomingDamage(
 
   const events: VitalsCombatEvent[] = [];
   let changed = false;
-  let shieldDt = 0;
-  let hpDt = 0;
 
   for (const manifest of manifests) {
     if (shouldIgnoreManifest(manifest)) continue;
+    if (state.hp.value === 0) break;
 
+    if (manifest.resolvedAmount === 0) {
+      // Only emit a damage event so the UI can show a floating 0
+      recordDamageEvent(state, manifest.id, 'shield', 0);
+      changed = true;
+      continue;
+    }
+
+    const prevHp = state.hp.value;
     const overflow = Math.max(0, manifest.resolvedAmount - state.shield.value);
-    shieldDt = state.shield.sub(manifest.resolvedAmount);
+    const shieldDt = state.shield.sub(manifest.resolvedAmount);
+    let hpDt = 0;
 
-    if (overflow <= 0) {
+    if (shieldDt !== 0) {
       recordDamageEvent(state, manifest.id, 'shield', shieldDt);
       changed = true;
     }
 
     if (overflow > 0) {
       hpDt = state.hp.sub(overflow);
-      recordDamageEvent(state, manifest.id, 'hp', hpDt);
-      changed = true;
+      if (hpDt !== 0) {
+        recordDamageEvent(state, manifest.id, 'hp', hpDt);
+        changed = true;
+      }
     }
-
-    const resolvedShieldDt = Math.abs(shieldDt);
-    const resolvedHpDt = Math.abs(hpDt);
 
     events.push({
       attacker: manifest.from,
-      hpDt: resolvedHpDt,
-      shieldDt: resolvedShieldDt,
+      hpDt: Math.abs(hpDt),
+      shieldDt: Math.abs(shieldDt),
       kind: 'player-damaged',
       manifestId: manifest.id,
     });
 
-    if (state.hp.value <= 0) {
+    if (prevHp > 0 && state.hp.value <= 0) {
       events.push({
         kind: 'player-defeated',
         attacker: manifest.from,
         manifestId: manifest.id,
       });
+      break;
     }
   }
 

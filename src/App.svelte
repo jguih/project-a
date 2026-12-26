@@ -3,8 +3,7 @@
   import EnemyGroupAttackTimer from './lib/components/EnemyGroupAttackTimer.svelte';
   import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
   import Shield from './lib/components/Shield.svelte';
-  import type { QueueNodeSnapshot } from './sim/data-structure/queue.types';
-  import type { EnemyWave } from './sim/enemy-wave.types';
+  import type { EnemyWaveSnapshot } from './sim/enemy-wave.types';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
   import type { GameStateSnapshot } from './sim/orchestration/game-session-composer.types';
 
@@ -13,9 +12,7 @@
     cancelFrame: cancelAnimationFrame,
   });
   let gameState: GameStateSnapshot = $state.raw(getGameStateSnapshot());
-  let enemyWaves: QueueNodeSnapshot<EnemyWave>[] = $derived(
-    gameState.enemyWave.queue.nodes,
-  );
+  let enemyWaves: EnemyWaveSnapshot[] = $derived(gameState.enemyWave.queue);
   let vitalsDamageEvents = $derived.by(() => {
     const damageEvents = gameState.vitals.recentDamageEvents.nodes.map((n) => n.data);
     const toShield = [];
@@ -85,7 +82,7 @@
     {/if}
     {#each enemyWaves as wave (wave.id)}
       <ol>
-        {#each wave.data.groups as group (group.id)}
+        {#each wave.groups as group (group.id)}
           <li>
             [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
               .value}/{group.state.hp.maxValue}HP

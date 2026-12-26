@@ -1,5 +1,5 @@
 import type { ReactionBuckets } from '../../common/combat-effects.types';
-import type { CombatEvent, VitalsCombatEvent } from '../../common/combat-event.types';
+import type { CombatEvent } from '../../common/combat-event.types';
 import type { DamageManifest } from '../../common/damage-manifest.types';
 import type { PlayerStateSnapshot } from '../../player-controller.type';
 import type {
@@ -49,6 +49,8 @@ function resolveEnemyManifest(
     resolvedAmount: computeEnemyDamage(manifest.amount, { playerState }),
   });
 
+  if (manifest.amount <= 0) return;
+
   if (playerState.shieldState === 'full-reflect') {
     buckets.toEnemyWave.push({
       id: nextManifestId(),
@@ -79,8 +81,8 @@ export function resolveDamageManifests(
   return buckets;
 }
 
-function resolveVitalsCombatEvent(
-  event: VitalsCombatEvent,
+function resolveCombatEvent(
+  event: CombatEvent,
   buckets: ReactionBuckets,
   playerState: PlayerStateSnapshot,
 ) {
@@ -89,30 +91,44 @@ function resolveVitalsCombatEvent(
       buckets.toPlayerState.push({
         kind: 'break-shield',
       });
+      buckets.toEnemyWave.push({ kind: 'pause' });
+      break;
+    }
+    case 'shield-recovered': {
+      buckets.toVitals.push({
+        kind: 'reset',
+      });
+      buckets.toEnemyWave.push({ kind: 'resume' });
       break;
     }
     case 'player-damaged': {
       if (!event.attacker) break;
-
-      if (playerState.shieldState === 'whole') {
+      if (playerState.shieldState !== 'whole') {
         /**
          * Thorns damage during 'full-reflect' mode is handled in phase (2)
          * as a resolved manifest
          */
-        const totalDamageTaken = event.hpDt + event.shieldDt;
-        const thornsDamage = computeThornsDamage(totalDamageTaken, {
-          event,
-          playerState,
-        });
+        break;
+      }
 
-        buckets.toEnemy.push({
+      const totalDamageTaken = event.hpDt + event.shieldDt;
+      if (totalDamageTaken <= 0) break;
+
+      const thornsDamage = computeThornsDamage(totalDamageTaken, {
+        event,
+        playerState,
+      });
+
+      buckets.toEnemyWave.push({
+        kind: 'thorns',
+        resolvedManifest: {
           id: nextManifestId(),
           from: { side: 'player' },
           to: event.attacker,
           kind: 'thorns',
           resolvedAmount: thornsDamage,
-        });
-      }
+        },
+      });
 
       buckets.toPlayerState.push({
         kind: 'drain-reflect-charge',
@@ -129,22 +145,13 @@ export function resolveCombatEvents(
   context: ResolveCombatEventsContext,
 ): ReactionBuckets {
   const buckets: ReactionBuckets = {
-    toEnemy: [],
+    toEnemyWave: [],
     toVitals: [],
     toPlayerState: [],
   };
 
   for (const event of events) {
-    if (event.kind === 'player-damaged' || event.kind === 'player-defeated') {
-      resolveVitalsCombatEvent(event, buckets, context.playerState());
-      continue;
-    }
-
-    if (event.kind === 'shield-recovered') {
-      buckets.toVitals.push({
-        kind: 'reset',
-      });
-    }
+    resolveCombatEvent(event, buckets, context.playerState());
   }
 
   return buckets;

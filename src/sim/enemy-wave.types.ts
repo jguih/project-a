@@ -1,3 +1,4 @@
+import type { EnemyWaveCombatEffect } from './common/combat-effects.types';
 import type { EnemyWaveCombatEvent } from './common/combat-event.types';
 import type {
   DamageManifest,
@@ -5,7 +6,6 @@ import type {
 } from './common/damage-manifest.types'; // Note: verify 'damange' spelling if your file is 'damage-manifest.types'
 import type { ResourcePool, ResourcePoolSnapshot } from './common/resource-pool';
 import type { StateSnapshotCache } from './common/snapshot-cache';
-import type { Queue, QueueSnapshot } from './data-structure/queue.types';
 import type { Enemy } from './entity/enemy';
 
 export type EnemyWaveSnapshotCache = StateSnapshotCache<EnemyWaveStateSnapshot>;
@@ -55,7 +55,7 @@ export type EnemyGroupId = string;
 export type EnemyGroup = EnemyGroupDefinition & {
   /** Identifier used to correlate combat manifests back to this specific group. */
   id: EnemyGroupId;
-  /** Live simulation state updated by {@link EnemyWaveController.step} and damage application. */
+  /** Live simulation state updated by {@link EnemyWaveController} and damage application. */
   state: EnemyGroupState;
 };
 
@@ -89,9 +89,9 @@ export type EnemyWaveSnapshot = {
 };
 
 /**
- * FIFO queue of pending {@link EnemyWave} batches awaiting dispatch.
+ * Queue of pending {@link EnemyWave} batches awaiting dispatch.
  */
-export type EnemyWaveQueue = Queue<EnemyWave>;
+export type EnemyWaveQueue = Array<EnemyWave>;
 
 /**
  * Read-only, inspection-friendly view of {@link EnemyWaveQueue}.
@@ -99,7 +99,7 @@ export type EnemyWaveQueue = Queue<EnemyWave>;
  * Used by tests and UI/telemetry to assert `size`, `isEmpty`, ordering flags (`isHead`, `isTail`,
  * `hasNext`), and unique node IDs without mutating the queue.
  */
-export type EnemyWaveQueueSnapshot = Readonly<QueueSnapshot<EnemyWave>>;
+export type EnemyWaveQueueSnapshot = Array<EnemyWaveSnapshot>;
 
 /**
  * Mutable encounter-level wave state owned by the wave controller.
@@ -109,12 +109,15 @@ export type EnemyWaveState = {
   queue: EnemyWaveQueue;
   /** Wave currently engaged in combat, or `null` when no wave is active. */
   currentWave: EnemyWave | null;
+  currentWaveIndex: number;
   /**
    * Accumulated elapsed time in milliseconds since a wave last attacked. Used to invalidate snapshot's cache when it crosses a certain value.
    *
    * @default 0
    */
   attackTimerThresholdMs: number;
+  /** When `true`, the enemy wave simulation will be skipped */
+  paused: boolean;
 };
 
 /**
@@ -206,6 +209,7 @@ export interface EnemyWaveController {
   applyIncomingDamageToCurrentWave: (
     manifests: ResolvedDamageManifest[],
   ) => EnemyWaveCombatEvent[];
+  applyEffects: (effects: EnemyWaveCombatEffect[]) => void;
 }
 
 // #endregion

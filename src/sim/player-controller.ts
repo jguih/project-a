@@ -30,47 +30,102 @@ function resetShieldCharges(state: PlayerState) {
 const isInFullReflectMode = (state: PlayerState) =>
   state.fullReflectTimerMs > 0 && state.shieldState === 'full-reflect';
 
-function shouldActiveFullReflectMode(state: PlayerState) {
-  return (
-    state.reflectCharge.value === state.reflectCharge.maxValue &&
-    state.shieldState === 'whole'
-  );
-}
-
-function shouldDeactivateFullReflectMode(state: PlayerState) {
-  return state.shieldState === 'full-reflect' && state.fullReflectTimerMs <= 0;
-}
-
-function activateFullReflectMode(state: PlayerState) {
-  state.fullReflectTimerMs = PLAYER_STATE_CONFIG.fullReflectModeDurationMs;
-  state.shieldState = 'full-reflect';
-}
-
-function deactivateFullReflectMode(state: PlayerState) {
-  state.fullReflectTimerMs = 0;
-  state.shieldState = 'whole';
-  resetShieldCharges(state);
-}
-
-function shouldBreakShield(state: PlayerState): boolean {
-  return state.shieldState === 'whole' && state.brokenStateTimerMs === 0;
-}
-
-function breakShield(state: PlayerState) {
-  state.shieldState = 'broken';
-  state.brokenStateTimerMs = PLAYER_STATE_CONFIG.brokenStateDurationMs;
-  resetShieldCharges(state);
-}
-
 function recoverShield(state: PlayerState) {
   state.shieldState = 'whole';
   state.brokenStateTimerMs = 0;
 }
 
-function shouldRecoverShield(state: PlayerState): boolean {
-  return state.shieldState === 'broken' && state.brokenStateTimerMs <= 0;
+type ShieldTransitionResult = {
+  changed: boolean;
+  event: PlayerCombatEvent | null;
+};
+
+const NO_CHANGE: ShieldTransitionResult = { changed: false, event: null };
+
+function activateFullReflectMode(state: PlayerState) {
+  state.shieldState = 'full-reflect';
+  state.fullReflectTimerMs = PLAYER_STATE_CONFIG.fullReflectModeDurationMs;
+  state.fullReflectAccMs = 0;
 }
 
+function deactivateFullReflectMode(state: PlayerState) {
+  state.shieldState = 'whole';
+  state.fullReflectTimerMs = 0;
+  state.fullReflectAccMs = 0;
+  resetShieldCharges(state);
+}
+
+function shouldBreakShield(state: PlayerState): boolean {
+  return state.shieldState !== 'broken';
+}
+
+function breakShield(state: PlayerState) {
+  state.shieldState = 'broken';
+  state.brokenStateTimerMs = PLAYER_STATE_CONFIG.brokenStateDurationMs;
+  state.fullReflectTimerMs = 0;
+  state.fullReflectAccMs = 0;
+  resetShieldCharges(state);
+}
+
+function stepBrokenShield(state: PlayerState, dtMs: number): ShieldTransitionResult {
+  state.brokenStateTimerMs = Math.max(0, state.brokenStateTimerMs - dtMs);
+
+  if (state.brokenStateTimerMs <= 0) {
+    recoverShield(state);
+    return { changed: true, event: { kind: 'shield-recovered' } };
+  }
+
+  return { changed: true, event: null };
+}
+
+function stepFullReflectShield(
+  state: PlayerState,
+  dtMs: number,
+): ShieldTransitionResult {
+  state.fullReflectTimerMs = Math.max(0, state.fullReflectTimerMs - dtMs);
+
+  if (state.fullReflectTimerMs <= 0) {
+    deactivateFullReflectMode(state);
+    return { changed: true, event: null };
+  }
+
+  state.fullReflectAccMs += dtMs;
+  if (state.fullReflectAccMs < 100) return NO_CHANGE;
+
+  state.fullReflectAccMs = 0;
+  return { changed: true, event: null };
+}
+
+function stepWholeShield(state: PlayerState): ShieldTransitionResult {
+  if (state.reflectCharge.value < state.reflectCharge.maxValue) {
+    return NO_CHANGE;
+  }
+
+  activateFullReflectMode(state);
+  return { changed: true, event: null };
+}
+
+function handleShieldStateTransitions(
+  dtMs: number,
+  { cache, state }: PlayerStateContext,
+): PlayerCombatEvent | null {
+  let result: ShieldTransitionResult;
+
+  switch (state.shieldState) {
+    case 'broken':
+      result = stepBrokenShield(state, dtMs);
+      break;
+    case 'full-reflect':
+      result = stepFullReflectShield(state, dtMs);
+      break;
+    case 'whole':
+      result = stepWholeShield(state);
+      break;
+  }
+
+  if (result.changed) cache.invalidate();
+  return result.event;
+}
 // #endregion
 
 function createPlayerState(): PlayerState {
@@ -84,11 +139,16 @@ function createPlayerState(): PlayerState {
   };
 }
 
-function resetPlayerState(state: PlayerState): void {
+function resetPlayerState({ state, cache }: PlayerStateContext): void {
   state.reflectCharge = createResourcePool({
     init: { value: 0, maxValue: 25 },
   });
   state.inputQueue = buildQueue();
+  state.shieldState = 'whole';
+  state.brokenStateTimerMs = 0;
+  state.fullReflectTimerMs = 0;
+  state.fullReflectAccMs = 0;
+  cache.invalidate();
 }
 
 function getPlayerStateSnapshot({
@@ -115,45 +175,6 @@ function handlePlayerInputEvent(
     state.reflectCharge.add(PLAYER_STATE_CONFIG.chargePerClick);
     cache.invalidate();
   }
-}
-
-function handleShieldStateTransitions(
-  dtMs: number,
-  { cache, state }: PlayerStateContext,
-): PlayerCombatEvent | null {
-  if (state.shieldState === 'broken') {
-    state.brokenStateTimerMs = Math.max(0, state.brokenStateTimerMs - dtMs);
-    cache.invalidate();
-
-    if (shouldRecoverShield(state)) {
-      recoverShield(state);
-      cache.invalidate();
-      return { kind: 'shield-recovered' };
-    }
-  }
-
-  if (shouldDeactivateFullReflectMode(state)) {
-    deactivateFullReflectMode(state);
-    cache.invalidate();
-    return null;
-  }
-
-  if (shouldActiveFullReflectMode(state)) {
-    activateFullReflectMode(state);
-    cache.invalidate();
-    return null;
-  }
-
-  if (!isInFullReflectMode(state)) return null;
-
-  state.fullReflectTimerMs = Math.max(0, state.fullReflectTimerMs - dtMs);
-  state.fullReflectAccMs += dtMs;
-
-  if (state.fullReflectAccMs < 100) return null;
-
-  state.fullReflectAccMs = 0;
-  cache.invalidate();
-  return null;
 }
 
 function step(dtMs: number, ctx: PlayerStateContext): { events: PlayerCombatEvent[] } {
@@ -215,6 +236,7 @@ function applyEffects(
 
     if (effect.kind === 'break-shield' && shouldBreakShield(state)) {
       breakShield(state);
+      changed = true;
     }
   }
 
@@ -234,7 +256,7 @@ export function createPlayerController(): PlayerController {
     resetReflectCharge: () => resetReflectCharge(ctx),
     step: (dtMs) => step(dtMs, ctx),
     processPlayerAction: (payload) => processPlayerAction(payload, ctx),
-    reset: () => resetPlayerState(state),
+    reset: () => resetPlayerState(ctx),
     applyEffects: (effects) => applyEffects(effects, ctx),
   };
 }

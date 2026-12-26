@@ -49,8 +49,8 @@ describe('CombatResolver - Damage Manifests', () => {
     // Assert
     expect(reactions.toVitals).toHaveLength(0);
     expect(reactions.toPlayerState).toEqual([{ kind: 'drain-threshold', amount: 1 }]);
-    expect(reactions.toEnemy).toHaveLength(1);
-    expect(reactions.toEnemy.at(0)).toMatchObject({
+    expect(reactions.toEnemyWave).toHaveLength(1);
+    expect(reactions.toEnemyWave.at(0)).toMatchObject({
       id: expect.any(String),
       from: { side: 'player' },
       to: event.attacker,

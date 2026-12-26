@@ -1,3 +1,4 @@
+import type { EnemyWaveCombatEffect } from './common/combat-effects.types';
 import type { EnemyWaveCombatEvent } from './common/combat-event.types';
 import type {
   DamageManifest,
@@ -5,9 +6,10 @@ import type {
 } from './common/damage-manifest.types';
 import { atLeast, atMost } from './common/math';
 import { createSnapshotCache } from './common/snapshot-cache';
-import { buildQueue } from './data-structure/queue';
 import type {
   EnemyGroup,
+  EnemyGroupSnapshot,
+  EnemyWave,
   EnemyWaveBuilder,
   EnemyWaveContext,
   EnemyWaveController,
@@ -48,9 +50,11 @@ function isGroupDefeated(group: EnemyGroup): boolean {
 
 function createEnemyWaveState(): EnemyWaveState {
   return {
-    queue: buildQueue(),
+    queue: [],
     currentWave: null,
+    currentWaveIndex: -1,
     attackTimerThresholdMs: 0,
+    paused: false,
   };
 }
 
@@ -73,7 +77,7 @@ function buildEnemyWave(
     },
     enqueue() {
       if (draft.status === 'draft' && draft.wave.groups.length > 0) {
-        state.queue.enqueue(draft.wave);
+        state.queue.push(draft.wave);
         draft = { status: 'enqueued' };
         cache.invalidate();
       }
@@ -84,17 +88,27 @@ function buildEnemyWave(
 }
 
 function buildEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnapshot {
+  const getGroupsSnapshot = (groups: EnemyGroup[]): EnemyGroupSnapshot[] => {
+    return groups.map((g) => ({
+      ...g,
+      state: { ...g.state, hp: g.state.hp.getSnapshot() },
+    }));
+  };
+
+  // Skip currentWave
+  const queueIndex = Math.max(state.currentWaveIndex + 1, 1);
+
   return {
     currentWave: state.currentWave
       ? {
           id: state.currentWave.id,
-          groups: state.currentWave.groups.map((g) => ({
-            ...g,
-            state: { ...g.state, hp: g.state.hp.getSnapshot() },
-          })),
+          groups: getGroupsSnapshot(state.currentWave.groups),
         }
       : null,
-    queue: state.queue.getSnapshot(),
+    queue: state.queue.slice(queueIndex).map((w) => ({
+      ...w,
+      groups: getGroupsSnapshot(w.groups),
+    })),
   };
 }
 
@@ -111,11 +125,10 @@ function getEnemyWaveStateSnapshot({
 }
 
 function getRemainingEnemiesCount({ state }: EnemyWaveContext) {
-  const queue = state.queue.getSnapshot();
   let enemiesLeft = 0;
 
-  for (const node of queue.nodes) {
-    for (const group of node.data.groups) {
+  for (const node of state.queue) {
+    for (const group of node.groups) {
       enemiesLeft += group.state.activeAmount;
     }
   }
@@ -128,10 +141,12 @@ function getRemainingEnemiesCount({ state }: EnemyWaveContext) {
 }
 
 function dequeueNextWave(state: EnemyWaveState, cache: EnemyWaveSnapshotCache): void {
-  const next = state.queue.dequeue();
-  if (next === null) return;
+  const nextWaveIndex = Math.min(state.currentWaveIndex + 1, state.queue.length);
+  const nextWave = state.queue.at(nextWaveIndex);
+  if (!nextWave) return;
 
-  state.currentWave = next;
+  state.currentWave = nextWave;
+  state.currentWaveIndex = nextWaveIndex;
   cache.invalidate();
 }
 
@@ -158,7 +173,20 @@ function getGroupFromManifest(
   return { group, waveId };
 }
 
+function resetWaveAttackTimer(wave: EnemyWave, { cache }: EnemyWaveContext): void {
+  for (const group of wave.groups) {
+    group.state.attackTimerMs = 0;
+  }
+  cache.invalidate();
+}
+
 function step(dtMs: number, { cache, state }: EnemyWaveContext): EnemyWaveStepResult {
+  if (state.paused) {
+    if (!state.currentWave) return { manifests: [] };
+    resetWaveAttackTimer(state.currentWave, { cache, state });
+    return { manifests: [] };
+  }
+
   if (state.currentWave === null) {
     dequeueNextWave(state, cache);
   }
@@ -193,7 +221,6 @@ function step(dtMs: number, { cache, state }: EnemyWaveContext): EnemyWaveStepRe
   }
 
   if (!hasAliveEnemies) {
-    // TODO: Transfer current wave to another queue for results later
     clearCurrentWave(state, cache);
   } else {
     state.attackTimerThresholdMs += dtMs;
@@ -217,10 +244,13 @@ function applyIncomingDamageToCurrentWave(
 
   for (const manifest of manifests) {
     if (shouldIgnoreManifest(manifest)) continue;
+    if (manifest.resolvedAmount <= 0) continue;
 
     const groupData = getGroupFromManifest(state, manifest);
     if (!groupData) continue;
     const { group, waveId } = groupData;
+
+    if (isGroupDefeated(group)) continue;
 
     const hpDt = group.state.hp.sub(manifest.resolvedAmount);
     const absoluteHpDt = Math.abs(hpDt);
@@ -261,6 +291,35 @@ function applyIncomingDamageToCurrentWave(
   return combatEvents;
 }
 
+function applyEffects(
+  effects: EnemyWaveCombatEffect[],
+  { state, cache }: EnemyWaveContext,
+): void {
+  let changed = false;
+
+  for (const effect of effects) {
+    switch (effect.kind) {
+      case 'pause': {
+        if (state.paused) break;
+        state.paused = true;
+        changed = true;
+        break;
+      }
+      case 'resume': {
+        if (!state.paused) continue;
+        state.paused = false;
+        changed = true;
+        break;
+      }
+      case 'thorns': {
+        applyIncomingDamageToCurrentWave([effect.resolvedManifest], { cache, state });
+      }
+    }
+  }
+
+  if (changed) cache.invalidate();
+}
+
 export function createEnemyWaveController(): EnemyWaveController {
   const state = createEnemyWaveState();
   const cache: EnemyWaveSnapshotCache = createSnapshotCache();
@@ -277,5 +336,6 @@ export function createEnemyWaveController(): EnemyWaveController {
     step: (dtMs) => step(dtMs, ctx),
     applyIncomingDamageToCurrentWave: (manifests) =>
       applyIncomingDamageToCurrentWave(manifests, ctx),
+    applyEffects: (effects) => applyEffects(effects, ctx),
   };
 }

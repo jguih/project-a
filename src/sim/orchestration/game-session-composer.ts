@@ -82,7 +82,7 @@ export function composeGameSession({
       );
 
       // 5. Apply combat effects
-      enemyWaveController.applyIncomingDamageToCurrentWave(effects.toEnemy);
+      enemyWaveController.applyEffects(effects.toEnemyWave);
       vitalsController.applyEffects(effects.toVitals);
       playerController.applyEffects(effects.toPlayerState);
 

@@ -22,7 +22,7 @@ export function loadZoneEnemies(
   loadEnemyWave(zoneId, zone.enemies, { enemyWaveController });
 }
 
- function loadEnemyWave(
+function loadEnemyWave(
   zoneId: ZoneId,
   groups: Array<EnemyGroupDefinition | Array<EnemyGroupDefinition>>,
   { enemyWaveController }: { enemyWaveController: EnemyWaveController },
