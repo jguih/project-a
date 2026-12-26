@@ -98,12 +98,11 @@ function applyIncomingDamage(
 
   for (const manifest of manifests) {
     if (shouldIgnoreManifest(manifest)) continue;
-    if (state.hp.value <= 0) continue;
 
     const overflow = Math.max(0, manifest.resolvedAmount - state.shield.value);
     shieldDt = state.shield.sub(manifest.resolvedAmount);
 
-    if (shieldDt !== 0) {
+    if (overflow <= 0) {
       recordDamageEvent(state, manifest.id, 'shield', shieldDt);
       changed = true;
     }

@@ -15,17 +15,13 @@ import { computeThornsDamage } from './thorns-damage';
 
 // #region Rules
 
-const THORNS_TUNING = {
-  /** Base thorns even when reflect charge is empty (0.2 = 20%) */
-  baseThornsRatio: 0.2,
-  /** Extra thorns added as reflect charge fills (0.2 + 0.2 = 50% at 25/25) */
-  reflectChargeBonusRatio: 0.3,
+const COMBAT_RESOLVER_CONFIG = {
   /** Flat threshold points lost per enemy hit */
   reflectChargeDrainPerHit: 1,
 } as const;
 
 function computeReflectChargeDrain(): number {
-  return THORNS_TUNING.reflectChargeDrainPerHit;
+  return COMBAT_RESOLVER_CONFIG.reflectChargeDrainPerHit;
 }
 
 // #endregion
@@ -40,11 +36,7 @@ function resolveEnemyManifest(
   manifest: DamageManifest,
   playerState: PlayerStateSnapshot,
 ): ResolvedDamageManifest | null {
-  if (
-    manifest.from.side !== 'enemy' ||
-    manifest.kind !== 'attack' ||
-    manifest.amount <= 0
-  ) {
+  if (manifest.from.side !== 'enemy' || manifest.kind !== 'attack') {
     return null;
   }
 
@@ -78,27 +70,24 @@ function resolveVitalsCombatEvent(
   buckets: ReactionBuckets,
   playerState: PlayerStateSnapshot,
 ) {
-  if (event.kind === 'player-damaged') {
-    const totalDamageTaken = event.hpDt + event.shieldDt;
-    if (totalDamageTaken <= 0) return 0;
+  if (event.kind === 'player-damaged' && event.attacker) {
+    const thornsDamage = computeThornsDamage({ event, playerState });
 
-    if (event.attacker) {
-      const thornsDamage = computeThornsDamage({ event, playerState });
-
-      buckets.toEnemy.push({
-        id: nextManifestId(),
-        from: { side: 'player' },
-        to: event.attacker,
-        kind: 'thorns',
-        resolvedAmount: thornsDamage,
-      });
-    }
+    buckets.toEnemy.push({
+      id: nextManifestId(),
+      from: { side: 'player' },
+      to: event.attacker,
+      kind: 'thorns',
+      resolvedAmount: thornsDamage,
+    });
 
     buckets.toPlayerState.push({
       kind: 'drain-reflect-charge',
       amount: computeReflectChargeDrain(),
     });
-  } else if (event.kind === 'player-defeated') {
+  }
+
+  if (event.kind === 'player-defeated') {
     buckets.toPlayerState.push({
       kind: 'break-shield',
     });

@@ -9,8 +9,8 @@ type ResolveEnemyDamageRule = (
   args: ResolveEnemyDamageArgs,
 ) => number;
 
-const applyFullReflectMode: ResolveEnemyDamageRule = (rawAmount) => {
-  return rawAmount;
+const applyFullReflectMode: ResolveEnemyDamageRule = (rawAmount, { playerState }) => {
+  return playerState.shieldState === 'full-reflect' ? 0 : rawAmount;
 };
 
 const ceil: ResolveEnemyDamageRule = (rawAmount) => {

@@ -8,6 +8,7 @@ const THORNS_TUNING = {
   reflectChargeBonusRatio: 0.3,
   /** Flat threshold points lost per enemy hit */
   reflectChargeDrainPerHit: 1,
+  damageOnFullReflect: 10,
 } as const;
 
 type ComputeThornsDamageRule = (
@@ -42,7 +43,7 @@ const applyFullReflectMode: ComputeThornsDamageRule = (
 
   const thornsDamage =
     playerState.shieldState === 'full-reflect'
-      ? totalDamageTaken
+      ? THORNS_TUNING.damageOnFullReflect
       : computeThornsDamage();
 
   return thornsDamage;

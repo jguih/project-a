@@ -172,7 +172,6 @@ function step(dtMs: number, { cache, state }: EnemyWaveContext): EnemyWaveStepRe
 
   for (const group of state.currentWave.groups) {
     if (group.state.activeAmount <= 0) continue;
-    if (group.enemy.attackFrequencyMs <= 0) continue;
 
     hasAliveEnemies = true;
     group.state.attackTimerMs += dtMs;

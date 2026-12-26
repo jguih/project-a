@@ -52,6 +52,10 @@ function deactivateFullReflectMode(state: PlayerState) {
   resetShieldCharges(state);
 }
 
+function shouldBreakShield(state: PlayerState): boolean {
+  return state.shieldState === 'whole' && state.brokenStateTimerMs === 0;
+}
+
 function breakShield(state: PlayerState) {
   state.shieldState = 'broken';
   state.brokenStateTimerMs = PLAYER_STATE_CONFIG.brokenStateDurationMs;
@@ -209,7 +213,7 @@ function applyEffects(
       continue;
     }
 
-    if (effect.kind === 'break-shield') {
+    if (effect.kind === 'break-shield' && shouldBreakShield(state)) {
       breakShield(state);
     }
   }
