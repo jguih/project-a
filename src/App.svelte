@@ -81,7 +81,7 @@
       </ol>
     {/if}
     {#each enemyWaves as wave (wave.id)}
-      <ol>
+      <ol class="next-waves">
         {#each wave.groups as group (group.id)}
           <li>
             [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
@@ -149,5 +149,15 @@
     display: block;
     width: fit-content;
     margin: var(--spacing-lg) auto;
+  }
+
+  ol {
+    list-style: none;
+    margin: 6px 0;
+    padding: 0;
+  }
+
+  .next-waves {
+    opacity: 70%;
   }
 </style>
