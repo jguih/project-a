@@ -1,3 +1,4 @@
+import type { VitalsCombatEffect } from './common/combat-effects.types';
 import type { VitalsCombatEvent } from './common/combat-event.types';
 import type {
   ResolvedDamageManifest,
@@ -12,6 +13,7 @@ import {
   type VitalsController,
   type VitalsDamageEventTarget,
   type VitalsState,
+  type VitalsStateContext,
   type VitalsStateSnapshot,
   type VitalsStateSnapshotCache,
 } from './vitals.types';
@@ -48,7 +50,7 @@ function createVitalsState(init: InitVitalsState): VitalsState {
   };
 }
 
-function resetVitalsState(state: VitalsState, cache: VitalsStateSnapshotCache) {
+function resetVitalsState({ state, cache }: VitalsStateContext) {
   state.shield = createResourcePool({
     init: { value: INITIAL_SHIELD_VALUE, maxValue: INITIAL_MAX_SHIELD_VALUE },
   });
@@ -84,9 +86,8 @@ function recordDamageEvent(
 }
 
 function applyIncomingDamage(
-  state: VitalsState,
-  cache: VitalsStateSnapshotCache,
   manifests: ResolvedDamageManifest[],
+  { state, cache }: VitalsStateContext,
 ): VitalsCombatEvent[] {
   if (manifests.length <= 0) return [];
 
@@ -140,20 +141,12 @@ function applyIncomingDamage(
   return events;
 }
 
-function healHp(
-  state: VitalsState,
-  cache: VitalsStateSnapshotCache,
-  amount: number,
-): void {
+function healHp(amount: number, { state, cache }: VitalsStateContext): void {
   state.hp.add(amount);
   cache.invalidate();
 }
 
-function recoverShield(
-  state: VitalsState,
-  cache: VitalsStateSnapshotCache,
-  amount: number,
-): void {
+function recoverShield(amount: number, { state, cache }: VitalsStateContext): void {
   state.shield.add(amount);
   cache.invalidate();
 }
@@ -170,16 +163,21 @@ function buildVitalsStateSnapshot(state: VitalsState): VitalsStateSnapshot {
   };
 }
 
-function getVitalsSnapshot(
-  state: VitalsState,
-  cache: VitalsStateSnapshotCache,
-): VitalsStateSnapshot {
+function getVitalsSnapshot({ state, cache }: VitalsStateContext): VitalsStateSnapshot {
   if (cache.snapshot !== null) {
     return cache.snapshot;
   }
 
   cache.snapshot = buildVitalsStateSnapshot(state);
   return cache.snapshot;
+}
+
+function applyEffects(effects: VitalsCombatEffect[], ctx: VitalsStateContext) {
+  for (const effect of effects) {
+    if (effect.kind === 'reset') {
+      resetVitalsState(ctx);
+    }
+  }
 }
 
 export function createVitalsController(
@@ -192,13 +190,18 @@ export function createVitalsController(
   const state = createVitalsState(init);
   const cache: VitalsStateSnapshotCache = createSnapshotCache();
 
+  const ctx: VitalsStateContext = {
+    state,
+    cache,
+  };
+
   return {
-    applyIncomingDamage: (manifests) => applyIncomingDamage(state, cache, manifests),
-    heal: (amount) => healHp(state, cache, amount),
-    recoverShield: (amount) => recoverShield(state, cache, amount),
-    getVitalsStateSnapshot: () => getVitalsSnapshot(state, cache),
-    reset: () => resetVitalsState(state, cache),
+    applyIncomingDamage: (manifests) => applyIncomingDamage(manifests, ctx),
+    heal: (amount) => healHp(amount, ctx),
+    recoverShield: (amount) => recoverShield(amount, ctx),
+    getVitalsStateSnapshot: () => getVitalsSnapshot(ctx),
+    reset: () => resetVitalsState(ctx),
     isAlive: () => state.hp.value > 0,
-    applyEffects: () => {},
+    applyEffects: (effects) => applyEffects(effects, ctx),
   };
 }

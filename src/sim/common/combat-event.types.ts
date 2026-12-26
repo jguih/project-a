@@ -34,9 +34,11 @@ export type EnemyWaveCombatEvent =
       groupId: string;
     }>;
 
+export type PlayerCombatEvent = Readonly<{ kind: 'shield-recovered' }>;
+
 /**
  * The result of a processed {@link ResolvedDamageManifest}. Contains what changed afer the manifest was applied.
  *
  * @example For example, a combat event will be created whenever the player takes damage and it can be used to process 'on-damage' effects.
  */
-export type CombatEvent = VitalsCombatEvent | EnemyWaveCombatEvent;
+export type CombatEvent = VitalsCombatEvent | EnemyWaveCombatEvent | PlayerCombatEvent;

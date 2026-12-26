@@ -1,4 +1,5 @@
 import type { PlayerStateCombatEffect } from './common/combat-effects.types';
+import type { PlayerCombatEvent } from './common/combat-event.types';
 import type {
   PlayerActionPayload,
   PlayerInputEvent,
@@ -39,7 +40,7 @@ export type PlayerStateContext = {
 export type PlayerController = {
   getPlayerStateSnapshot: () => PlayerStateSnapshot;
   resetReflectCharge: () => void;
-  step: (dtMs: number) => void;
+  step: (dtMs: number) => { events: PlayerCombatEvent[] };
   processPlayerAction: (payload: PlayerActionPayload) => void;
   reset: () => void;
   applyEffects: (effects: PlayerStateCombatEffect[]) => void;

@@ -59,7 +59,7 @@ export function composeGameSession({
     cancelFrame,
     onTick: (dtMs) => {
       // 1. Collect player and enemies actions
-      playerController.step(dtMs);
+      const { events: playerEvents } = playerController.step(dtMs);
       const { manifests } = enemyWaveController.step(dtMs);
 
       // 2. Resolve damage manifests
@@ -74,9 +74,12 @@ export function composeGameSession({
       );
 
       // 4. Resolve secondary damage events
-      const effects = resolveCombatEvents([...vitalsEvents, ...enemyWaveEvents], {
-        playerState: () => playerController.getPlayerStateSnapshot(),
-      });
+      const effects = resolveCombatEvents(
+        [...playerEvents, ...vitalsEvents, ...enemyWaveEvents],
+        {
+          playerState: () => playerController.getPlayerStateSnapshot(),
+        },
+      );
 
       // 5. Apply combat effects
       enemyWaveController.applyIncomingDamageToCurrentWave(effects.toEnemy);

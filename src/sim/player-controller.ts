@@ -1,4 +1,5 @@
 import type { PlayerStateCombatEffect } from './common/combat-effects.types';
+import type { PlayerCombatEvent } from './common/combat-event.types';
 import type {
   PlayerActionPayload,
   PlayerInputEvent,
@@ -115,7 +116,7 @@ function handlePlayerInputEvent(
 function handleShieldStateTransitions(
   dtMs: number,
   { cache, state }: PlayerStateContext,
-) {
+): PlayerCombatEvent | null {
   if (state.shieldState === 'broken') {
     state.brokenStateTimerMs = Math.max(0, state.brokenStateTimerMs - dtMs);
     cache.invalidate();
@@ -123,47 +124,51 @@ function handleShieldStateTransitions(
     if (shouldRecoverShield(state)) {
       recoverShield(state);
       cache.invalidate();
-      return;
+      return { kind: 'shield-recovered' };
     }
   }
 
   if (shouldDeactivateFullReflectMode(state)) {
     deactivateFullReflectMode(state);
     cache.invalidate();
-    return;
+    return null;
   }
 
   if (shouldActiveFullReflectMode(state)) {
     activateFullReflectMode(state);
     cache.invalidate();
-    return;
+    return null;
   }
 
-  if (!isInFullReflectMode(state)) return;
+  if (!isInFullReflectMode(state)) return null;
 
   state.fullReflectTimerMs = Math.max(0, state.fullReflectTimerMs - dtMs);
   state.fullReflectAccMs += dtMs;
 
-  if (state.fullReflectAccMs < 100) return;
+  if (state.fullReflectAccMs < 100) return null;
 
   state.fullReflectAccMs = 0;
   cache.invalidate();
+  return null;
 }
 
-function step(dtMs: number, ctx: PlayerStateContext): void {
+function step(dtMs: number, ctx: PlayerStateContext): { events: PlayerCombatEvent[] } {
   const { state } = ctx;
+  const events: PlayerCombatEvent[] = [];
 
-  handleShieldStateTransitions(dtMs, ctx);
+  const newEvent = handleShieldStateTransitions(dtMs, ctx);
+  if (newEvent) events.push(newEvent);
 
   for (
     let event = state.inputQueue.dequeue();
     event !== null;
     event = state.inputQueue.dequeue()
   ) {
-    if (!isInFullReflectMode(state)) {
-      handlePlayerInputEvent(event, ctx);
-    }
+    if (state.shieldState !== 'whole') continue;
+    handlePlayerInputEvent(event, ctx);
   }
+
+  return { events };
 }
 
 function resetReflectCharge({ cache, state }: PlayerStateContext): void {

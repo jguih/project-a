@@ -21,6 +21,7 @@ type ComputeThornsDamageArgs = {
 };
 
 const computeTotalDamageTaken = (event: VitalsCombatEvent) => {
+  if (event.kind !== 'player-damaged') return 0;
   return event.hpDt + event.shieldDt;
 };
 
@@ -39,9 +40,10 @@ const applyFullReflectMode: ComputeThornsDamageRule = (
     return totalDamageTaken * thornsRatio;
   };
 
-  const thornsDamage = playerState.fullReflectModeActive
-    ? totalDamageTaken
-    : computeThornsDamage();
+  const thornsDamage =
+    playerState.shieldState === 'full-reflect'
+      ? totalDamageTaken
+      : computeThornsDamage();
 
   return thornsDamage;
 };

@@ -1,8 +1,6 @@
 import type { ResolvedDamageManifest } from './damage-manifest.types';
 
-export type VitalsCombatEffect =
-  | Readonly<{ kind: 'restore-shield'; amount: number }>
-  | Readonly<{ kind: 'restore-hp'; amount: number }>;
+export type VitalsCombatEffect = Readonly<{ kind: 'reset' }>;
 
 export type PlayerStateCombatEffect =
   | Readonly<{ kind: 'drain-reflect-charge'; amount: number }>

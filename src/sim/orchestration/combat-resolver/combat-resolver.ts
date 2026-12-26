@@ -118,6 +118,13 @@ export function resolveCombatEvents(
   for (const event of events) {
     if (event.kind === 'player-damaged' || event.kind === 'player-defeated') {
       resolveVitalsCombatEvent(event, buckets, context.playerState());
+      continue;
+    }
+
+    if (event.kind === 'shield-recovered') {
+      buckets.toVitals.push({
+        kind: 'reset',
+      });
     }
   }
 

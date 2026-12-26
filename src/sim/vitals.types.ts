@@ -91,6 +91,11 @@ export interface VitalsStateSnapshot extends Readonly<{
   recentDamageEvents: QueueSnapshot<VitalsDamageEvent>;
 }> {}
 
+export type VitalsStateContext = {
+  state: VitalsState;
+  cache: VitalsStateSnapshotCache;
+};
+
 /**
  * Configuration options for creating a {@link VitalsController}.
  */
