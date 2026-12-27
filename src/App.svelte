@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import { slide } from 'svelte/transition';
-  import EnemyGroupAttackTimer from './lib/components/EnemyGroupAttackTimer.svelte';
+  import AsciiBar from './lib/components/AsciiBar.svelte';
   import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
   import GameStateDebugger from './lib/components/GameStateDebugger.svelte';
   import Shield from './lib/components/Shield.svelte';
@@ -90,15 +90,20 @@
               onClick={() => handleOnClickShield()}
               state={gameState.player.shieldState}
             />
-            <p class="text-truncate shield-charge">
-              [SC] {gameState.player.reflectCharge.value}/{gameState.player
-                .reflectCharge.maxValue}
+            <p class="text-truncate shield-charge-bar">
+              <AsciiBar
+                value={gameState.player.reflectCharge.value}
+                max={gameState.player.reflectCharge.maxValue}
+                width={gameState.player.reflectCharge.maxValue}
+                prefix=""
+                suffix=""
+              />
             </p>
+            <p class="text-truncate shield-charge-numeric">[SC]</p>
           </div>
-          <button class="upgrade-btn">UPGRADES</button>
         </div>
       </div>
-      <div class="game-right-frame">
+      <div class="game-center-frame">
         <section>
           <fieldset>
             <legend>{gameState.enemyWave.currentWave?.zoneName}</legend>
@@ -113,9 +118,9 @@
                     [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
                       .value}/{group.state.hp.maxValue}HP
                     {#if isCurrent}
-                      <EnemyGroupAttackTimer
-                        attackTimerMs={group.state.attackTimerMs}
-                        attackFrequencyMs={group.enemy.attackFrequencyMs}
+                      <AsciiBar
+                        value={group.state.attackTimerMs}
+                        max={group.enemy.attackFrequencyMs}
                       />
                     {/if}
                   </li>
@@ -125,6 +130,7 @@
           </fieldset>
         </section>
       </div>
+      <section class="upgrades">Upgrades!</section>
     </div>
   </main>
 </div>
@@ -158,12 +164,13 @@
 
   .game-container {
     display: grid;
-    grid-template-columns: clamp(250px, 25vw, 290px) 1fr;
+    grid-template-columns: clamp(250px, 25vw, 290px) 1fr clamp(250px, 25vw, 290px);
     height: 100%;
   }
 
   .game-left-frame,
-  .game-right-frame {
+  .game-center-frame,
+  .upgrades {
     padding: var(--spacing-lg) var(--spacing-md);
   }
 
@@ -175,14 +182,8 @@
     justify-content: space-between;
   }
 
-  .upgrade-btn {
-    width: fit-content;
-    display: block;
-    margin: var(--spacing-lg) auto;
-    font-size: var(--font-size-lg);
-    padding: var(--spacing-md) var(--spacing-lg);
-
-    background-color: blue;
+  .upgrades {
+    border-left: 1ch double var(--neutral-border);
   }
 
   header {
@@ -215,11 +216,15 @@
     display: block;
     width: fit-content;
     margin: var(--spacing-lg) auto;
+  }
 
-    .shield-charge {
-      text-align: center;
-      margin-top: var(--spacing-md);
-    }
+  .shield-charge-bar,
+  .shield-charge-numeric {
+    text-align: center;
+  }
+
+  .shield-charge-bar {
+    margin-top: var(--spacing-md);
   }
 
   ol {
