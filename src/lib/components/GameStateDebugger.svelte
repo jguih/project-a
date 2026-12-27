@@ -108,7 +108,8 @@
         <div class="block">
           <details open>
             <summary>
-              currentWave: {snapshot.enemyWave.currentWave?.id ?? 'null'}
+              currentWave: {snapshot.enemyWave.currentWave?.id ?? 'null'} ({snapshot
+                .enemyWave.currentWave?.zoneId})
             </summary>
             <div class="block">
               {#if snapshot.enemyWave.currentWave}
@@ -130,7 +131,9 @@
             <div class="block">
               {#each snapshot.enemyWave.nextWaves as wave (wave.id)}
                 <details>
-                  <summary>{wave.id} ({wave.groups.length} groups)</summary>
+                  <summary>
+                    {wave.id} ({wave.groups.length} groups, {wave.zoneId})
+                  </summary>
                   <div class="block">
                     {#each wave.groups as group (group.id)}
                       {@render enemyGroup(group, false)}

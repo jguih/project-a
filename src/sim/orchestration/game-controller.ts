@@ -1,6 +1,6 @@
 import { zoneRegistry } from '../areas/zone';
 import type { GameController, GameControllerParams } from './game-controller.types';
-import { loadZoneEnemies } from './zone-enemies-loader';
+import { loadEnemiesForAllZones } from './zone-enemies-loader';
 
 export function createGameController({
   gameLoopController,
@@ -9,8 +9,7 @@ export function createGameController({
 }: GameControllerParams): GameController {
   return {
     startSimulation() {
-      // TODO: remove - zones should be loaded automatically
-      loadZoneEnemies('zone1', { enemyWaveController, zoneRegistry });
+      loadEnemiesForAllZones({ enemyWaveController, zoneRegistry });
       gameLoopController.start();
     },
     stopSimulation() {

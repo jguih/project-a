@@ -1,7 +1,7 @@
-import { ZoneNotFoundError } from '../areas/zone';
-import type { ZoneId, ZoneRegistry } from '../areas/zone-region.types';
+import { ZoneNotFoundError, ZONES } from '../areas/zone';
+import type { Zone, ZoneId, ZoneRegistry } from '../areas/zone-region.types';
 import { buildEnemyGroupFromDefinition } from '../enemy-wave-factory';
-import type { EnemyGroupDefinition, EnemyWaveController } from '../enemy-wave.types';
+import type { EnemyWaveController } from '../enemy-wave.types';
 
 type LoadZoneEnemiesFnArgs = {
   enemyWaveController: EnemyWaveController;
@@ -13,28 +13,21 @@ function buildWaveId(zoneId: ZoneId, waveIndex: number) {
 }
 
 export function loadZoneEnemies(
-  zoneId: ZoneId,
+  zone: ZoneId | Zone,
   { enemyWaveController, zoneRegistry }: LoadZoneEnemiesFnArgs,
 ) {
-  const zone = zoneRegistry.getZone(zoneId);
-  if (zone === null) throw new ZoneNotFoundError(zoneId);
+  const loadedZone = zone instanceof Object ? zone : zoneRegistry.getZone(zone);
+  if (loadedZone === null) throw new ZoneNotFoundError(zone as string);
 
-  loadEnemyWave(zoneId, zone.enemies, { enemyWaveController });
-}
-
-function loadEnemyWave(
-  zoneId: ZoneId,
-  groups: Array<EnemyGroupDefinition | Array<EnemyGroupDefinition>>,
-  { enemyWaveController }: { enemyWaveController: EnemyWaveController },
-) {
+  const zoneId = loadedZone.id;
   let waveIndex = 0;
 
-  for (const wave of groups) {
+  for (const wave of loadedZone.enemies) {
     const waveId = buildWaveId(zoneId, waveIndex);
     let groupIndex = 0;
 
     if (Array.isArray(wave)) {
-      const waveBuilder = enemyWaveController.buildEnemyWave(waveId);
+      const waveBuilder = enemyWaveController.buildEnemyWave(waveId, { ...loadedZone });
 
       for (const group of wave) {
         waveBuilder.group(
@@ -47,11 +40,17 @@ function loadEnemyWave(
       waveIndex++;
     } else {
       enemyWaveController
-        .buildEnemyWave(waveId)
+        .buildEnemyWave(waveId, { ...loadedZone })
         .group(buildEnemyGroupFromDefinition(wave, zoneId, waveIndex, groupIndex))
         .enqueue();
       groupIndex++;
       waveIndex++;
     }
+  }
+}
+
+export function loadEnemiesForAllZones(args: LoadZoneEnemiesFnArgs) {
+  for (const zone of ZONES) {
+    loadZoneEnemies(zone, args);
   }
 }

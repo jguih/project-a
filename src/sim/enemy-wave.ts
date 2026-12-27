@@ -1,3 +1,4 @@
+import type { ZoneId } from './areas/zone-region.types';
 import type { EnemyWaveCombatEffect } from './common/combat-effects.types';
 import type { EnemyWaveCombatEvent } from './common/combat-event.types';
 import type {
@@ -50,10 +51,19 @@ function createEnemyWaveState(): EnemyWaveState {
   };
 }
 
-function buildEnemyWave(waveId: EnemyWaveId, state: EnemyWaveState): EnemyWaveBuilder {
+function buildEnemyWave(
+  waveId: EnemyWaveId,
+  zone: {
+    id: ZoneId;
+    name: string;
+  },
+  state: EnemyWaveState,
+): EnemyWaveBuilder {
   let wave: EnemyWave | null = {
     groups: [],
     id: waveId,
+    zoneId: zone.id,
+    zoneName: zone.name,
   };
 
   const builder: EnemyWaveBuilder = {
@@ -93,10 +103,14 @@ function getEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnapsho
       ? {
           id: state.currentWave.id,
           groups: state.currentWave.groups.map(buildGroupSnapshot),
+          zoneId: state.currentWave.zoneId,
+          zoneName: state.currentWave.zoneName,
         }
       : null,
     nextWaves: state.waveList.slice(nextWaveStartIndex).map((w) => ({
       id: w.id,
+      zoneId: w.zoneId,
+      zoneName: w.zoneName,
       groups: w.groups.map(buildGroupSnapshot),
     })),
   };
@@ -267,9 +281,8 @@ function applyEffects(effects: EnemyWaveCombatEffect[], state: EnemyWaveState): 
         const nextWaveIndex = Math.max(state.currentWaveIndex - effect.count, 0);
         const nextWave = state.waveList.at(nextWaveIndex);
         if (!nextWave) break;
-        state.currentWave = nextWave;
+        state.currentWave = cloneWave(nextWave);
         state.currentWaveIndex = nextWaveIndex;
-        console.warn(state.currentWave);
         break;
       }
     }
@@ -280,7 +293,7 @@ export function createEnemyWaveController(): EnemyWaveController {
   const state = createEnemyWaveState();
 
   return {
-    buildEnemyWave: (waveId) => buildEnemyWave(waveId, state),
+    buildEnemyWave: (waveId, zone) => buildEnemyWave(waveId, zone, state),
     getEnemyWaveStateSnapshot: () => getEnemyWaveStateSnapshot(state),
     getRemainingEnemiesCount: () => getRemainingEnemiesCount(state),
     step: (dtMs) => step(dtMs, state),

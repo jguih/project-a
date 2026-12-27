@@ -1,3 +1,4 @@
+import type { ZoneId } from './areas/zone-region.types';
 import type { EnemyWaveCombatEffect } from './common/combat-effects.types';
 import type { EnemyWaveCombatEvent } from './common/combat-event.types';
 import type {
@@ -78,11 +79,15 @@ export type EnemyWave = Readonly<{
   groups: Array<EnemyGroup>;
   /** Identifier for this wave instance. */
   id: EnemyWaveId;
+  zoneId: ZoneId;
+  zoneName: string;
 }>;
 
 export type EnemyWaveSnapshot = {
   groups: Array<EnemyGroupSnapshot>;
   id: EnemyWaveId;
+  zoneId: ZoneId;
+  zoneName: string;
 };
 
 /**
@@ -166,7 +171,10 @@ export interface EnemyWaveController {
    *
    * @param waveId - Identifier to assign to the wave being built.
    */
-  buildEnemyWave: (waveId: EnemyWaveId) => EnemyWaveBuilder;
+  buildEnemyWave: (
+    waveId: EnemyWaveId,
+    zone: { id: ZoneId; name: string },
+  ) => EnemyWaveBuilder;
   /**
    * Returns an immutable {@link EnemyWaveStateSnapshot} for rendering, telemetry, or assertions.
    */

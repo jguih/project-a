@@ -78,26 +78,31 @@
     </fieldset>
   </section>
   <section>
-    {#each visibleWaves as { wave, isCurrent } (wave.id)}
-      <ol
-        class:next-waves={!isCurrent}
-        in:slide={{ duration: 250, easing: cubicOut }}
-        out:slide={{ duration: 200, easing: cubicOut }}
-      >
-        {#each wave.groups as group (group.id)}
-          <li>
-            [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
-              .value}/{group.state.hp.maxValue}HP
-            {#if isCurrent}
-              <EnemyGroupAttackTimer
-                attackTimerMs={group.state.attackTimerMs}
-                attackFrequencyMs={group.enemy.attackFrequencyMs}
-              />
-            {/if}
-          </li>
-        {/each}
-      </ol>
-    {/each}
+    <fieldset>
+      <legend>{gameState.enemyWave.currentWave?.zoneName}</legend>
+      {#each visibleWaves as { wave, isCurrent } (wave.id)}
+        <fieldset class="wave" class:next-waves={!isCurrent}>
+          <legend>{wave.id}</legend>
+          <ol
+            in:slide={{ duration: 250, easing: cubicOut }}
+            out:slide={{ duration: 200, easing: cubicOut }}
+          >
+            {#each wave.groups as group (group.id)}
+              <li>
+                [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
+                  .value}/{group.state.hp.maxValue}HP
+                {#if isCurrent}
+                  <EnemyGroupAttackTimer
+                    attackTimerMs={group.state.attackTimerMs}
+                    attackFrequencyMs={group.enemy.attackFrequencyMs}
+                  />
+                {/if}
+              </li>
+            {/each}
+          </ol>
+        </fieldset>
+      {/each}
+    </fieldset>
   </section>
   <div class="shield-frame">
     <Shield
@@ -152,6 +157,10 @@
     legend {
       background-color: var(--on-bg-border);
     }
+  }
+
+  .wave {
+    margin: var(--spacing-lg) var(--spacing-md);
   }
 
   .shield-frame {
