@@ -1,20 +1,29 @@
 <script lang="ts">
+  import type { ShieldState } from '../../sim/player-controller.type';
   import AsciiArt from './AsciiArt.svelte';
 
   type ShieldProps = {
     onClick?: () => void;
-    fullReflectModeActive: boolean;
+    state: ShieldState;
   };
 
-  const { onClick, fullReflectModeActive }: ShieldProps = $props();
+  const { onClick, state }: ShieldProps = $props();
 
   let areaPath = $derived.by(() => {
-    return fullReflectModeActive ? './shield-full-reflect-mode.txt' : './shield.txt';
+    switch (state) {
+      case 'full-reflect':
+        return './shield-full-reflect-mode.txt';
+      case 'broken':
+        return './shield-broken.txt';
+      default:
+      case 'whole':
+        return './shield.txt';
+    }
   });
 </script>
 
 <button class="shield-btn" onclick={() => onClick?.()}>
-  <AsciiArt artPath={areaPath} label="Central shield" />
+  <AsciiArt artPath={areaPath} label="Shield" />
 </button>
 
 <style>
