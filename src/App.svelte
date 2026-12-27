@@ -4,6 +4,7 @@
   import { slide } from 'svelte/transition';
   import EnemyGroupAttackTimer from './lib/components/EnemyGroupAttackTimer.svelte';
   import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
+  import GameStateDebugger from './lib/components/GameStateDebugger.svelte';
   import Shield from './lib/components/Shield.svelte';
   import type { EnemyWaveSnapshot } from './sim/enemy-wave.types';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
@@ -103,12 +104,13 @@
       onClick={() => handleOnClickShield()}
       state={gameState.player.shieldState}
     />
-    <p class="text-truncate">
-      {gameState.player.reflectCharge.value}/{gameState.player.reflectCharge.maxValue}
+    <p class="text-truncate shield-charge">
+      [RC] {gameState.player.reflectCharge.value}/{gameState.player.reflectCharge
+        .maxValue}
     </p>
-    <p>
-      {gameState.player.shieldState}
-    </p>
+  </div>
+  <div>
+    <GameStateDebugger snapshot={gameState} />
   </div>
 </main>
 
@@ -156,6 +158,11 @@
     display: block;
     width: fit-content;
     margin: var(--spacing-lg) auto;
+
+    .shield-charge {
+      text-align: center;
+      margin-top: var(--spacing-md);
+    }
   }
 
   ol {
