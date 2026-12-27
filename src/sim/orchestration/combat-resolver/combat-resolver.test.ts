@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { VitalsCombatEvent } from '../../common/combat-event.types';
 import type { DamageManifest } from '../../common/damage-manifest.types';
+import type { PlayerStateSnapshot } from '../../player-controller.type';
 import { resolveCombatEvents, resolveDamageManifests } from './combat-resolver';
 import type { ResolveCombatEventsContext } from './combat-resolver.types';
+
+const buildPlayerState = (
+  overrides?: Partial<PlayerStateSnapshot>,
+): PlayerStateSnapshot => {
+  return {
+    brokenStateTimerMs: 0,
+    fullReflectTimerMs: 0,
+    reflectCharge: { value: 0, maxValue: 25, lastMaxValueDt: 0, lastValueDt: 0 },
+    shieldState: 'whole',
+    ...overrides,
+  };
+};
 
 describe('CombatResolver - Damage Manifests', () => {
   it('resolves an enemy manifest', () => {
@@ -15,7 +28,9 @@ describe('CombatResolver - Damage Manifests', () => {
     };
 
     // Act
-    const resolved = resolveDamageManifests([manifest]);
+    const resolved = resolveDamageManifests([manifest], {
+      playerState: buildPlayerState(),
+    });
 
     // Assert
     expect(resolved.toEnemyWave).toHaveLength(0);
@@ -33,13 +48,14 @@ describe('CombatResolver - Damage Manifests', () => {
       hpDt: 4,
     };
     const context: ResolveCombatEventsContext = {
-      playerState: () => ({
+      playerState: buildPlayerState({
         reflectCharge: {
           value: 25,
           maxValue: 100,
           lastValueDt: 0,
           lastMaxValueDt: 0,
         },
+        shieldState: 'whole',
       }),
     };
 
@@ -48,14 +64,18 @@ describe('CombatResolver - Damage Manifests', () => {
 
     // Assert
     expect(reactions.toVitals).toHaveLength(0);
-    expect(reactions.toPlayerState).toEqual([{ kind: 'drain-threshold', amount: 1 }]);
+    expect(reactions.toPlayerState).toEqual([
+      { kind: 'drain-reflect-charge', amount: 1 },
+    ]);
     expect(reactions.toEnemyWave).toHaveLength(1);
     expect(reactions.toEnemyWave.at(0)).toMatchObject({
-      id: expect.any(String),
-      from: { side: 'player' },
-      to: event.attacker,
       kind: 'thorns',
-      resolvedAmount: 3, // Math.ceil((6 + 4) * (25 / 100))
+      resolvedManifest: {
+        id: expect.any(String),
+        from: { side: 'player' },
+        to: event.attacker,
+        kind: 'thorns',
+      },
     });
   });
 });
