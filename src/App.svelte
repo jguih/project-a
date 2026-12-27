@@ -64,58 +64,67 @@
     <header>
       <span class="text-truncate title">PROJECT A</span>
     </header>
-    <section class="vitals">
-      <fieldset>
-        <legend>Stats</legend>
-        <p class="text-truncate">[$S] x250</p>
-        <p class="text-truncate">
-          [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
-          {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
-            <FloatingIndicator text={damageEvent.resolvedAmount} />
-          {/each}
-        </p>
-        <p class="text-truncate">
-          [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
-          {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
-            <FloatingIndicator text={damageEvent.resolvedAmount} />
-          {/each}
-        </p>
-      </fieldset>
-    </section>
-    <section class="enemy-wave">
-      <fieldset>
-        <legend>{gameState.enemyWave.currentWave?.zoneName}</legend>
-        {#each visibleWaves as { wave, isCurrent } (wave.id)}
-          <ol
-            class:next-waves={!isCurrent}
-            in:slide={{ duration: 250, easing: cubicOut }}
-            out:slide={{ duration: 200, easing: cubicOut }}
-          >
-            {#each wave.groups as group (group.id)}
-              <li>
-                [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
-                  .value}/{group.state.hp.maxValue}HP
-                {#if isCurrent}
-                  <EnemyGroupAttackTimer
-                    attackTimerMs={group.state.attackTimerMs}
-                    attackFrequencyMs={group.enemy.attackFrequencyMs}
-                  />
-                {/if}
-              </li>
+    <div class="game-container">
+      <div class="game-left-frame">
+        <section class="vitals">
+          <fieldset>
+            <legend>Stats</legend>
+            <p class="text-truncate">[$S] x250</p>
+            <p class="text-truncate">
+              [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
+              {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
+                <FloatingIndicator text={damageEvent.resolvedAmount} />
+              {/each}
+            </p>
+            <p class="text-truncate">
+              [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
+              {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
+                <FloatingIndicator text={damageEvent.resolvedAmount} />
+              {/each}
+            </p>
+          </fieldset>
+        </section>
+        <div>
+          <div class="shield-frame">
+            <Shield
+              onClick={() => handleOnClickShield()}
+              state={gameState.player.shieldState}
+            />
+            <p class="text-truncate shield-charge">
+              [SC] {gameState.player.reflectCharge.value}/{gameState.player
+                .reflectCharge.maxValue}
+            </p>
+          </div>
+          <button class="upgrade-btn">UPGRADES</button>
+        </div>
+      </div>
+      <div class="game-right-frame">
+        <section>
+          <fieldset>
+            <legend>{gameState.enemyWave.currentWave?.zoneName}</legend>
+            {#each visibleWaves as { wave, isCurrent } (wave.id)}
+              <ol
+                class:next-waves={!isCurrent}
+                in:slide={{ duration: 250, easing: cubicOut }}
+                out:slide={{ duration: 200, easing: cubicOut }}
+              >
+                {#each wave.groups as group (group.id)}
+                  <li>
+                    [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
+                      .value}/{group.state.hp.maxValue}HP
+                    {#if isCurrent}
+                      <EnemyGroupAttackTimer
+                        attackTimerMs={group.state.attackTimerMs}
+                        attackFrequencyMs={group.enemy.attackFrequencyMs}
+                      />
+                    {/if}
+                  </li>
+                {/each}
+              </ol>
             {/each}
-          </ol>
-        {/each}
-      </fieldset>
-    </section>
-    <div class="shield-frame">
-      <Shield
-        onClick={() => handleOnClickShield()}
-        state={gameState.player.shieldState}
-      />
-      <p class="text-truncate shield-charge">
-        [RC] {gameState.player.reflectCharge.value}/{gameState.player.reflectCharge
-          .maxValue}
-      </p>
+          </fieldset>
+        </section>
+      </div>
     </div>
   </main>
 </div>
@@ -143,9 +152,37 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 1ch;
     overflow-y: auto;
     background-color: var(--bg);
+  }
+
+  .game-container {
+    display: grid;
+    grid-template-columns: clamp(250px, 25vw, 290px) 1fr;
+    height: 100%;
+  }
+
+  .game-left-frame,
+  .game-right-frame {
+    padding: var(--spacing-lg) var(--spacing-md);
+  }
+
+  .game-left-frame {
+    border-right: 1ch double var(--neutral-border);
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .upgrade-btn {
+    width: fit-content;
+    display: block;
+    margin: var(--spacing-lg) auto;
+    font-size: var(--font-size-lg);
+    padding: var(--spacing-md) var(--spacing-lg);
+
+    background-color: blue;
   }
 
   header {
@@ -194,9 +231,5 @@
 
   .next-waves {
     opacity: 70%;
-  }
-
-  section.enemy-wave {
-    width: 35%;
   }
 </style>
