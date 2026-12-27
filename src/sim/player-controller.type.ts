@@ -5,12 +5,9 @@ import type {
   PlayerInputEvent,
 } from './common/player-input.types';
 import type { ResourcePool, ResourcePoolSnapshot } from './common/resource-pool';
-import type { StateSnapshotCache } from './common/snapshot-cache';
 import type { Queue } from './data-structure/queue.types';
 
 export type PlayerInputQueue = Readonly<Queue<PlayerInputEvent>>;
-
-export type PlayerStateSnapshotCache = StateSnapshotCache<PlayerStateSnapshot>;
 
 export type ShieldState = 'broken' | 'whole' | 'full-reflect';
 
@@ -19,9 +16,8 @@ export type PlayerState = {
   reflectCharge: ResourcePool;
   /** Time in MS remaining for full reflect mode. */
   fullReflectTimerMs: number;
-  /** Accumulator for the full reflect timer. Used to invalidate snapshto cache. */
-  fullReflectAccMs: number;
   shieldState: ShieldState;
+  /** Time in `ms` remaining for the broken state. `0` when not broken. */
   brokenStateTimerMs: number;
   inputQueue: PlayerInputQueue;
 };
@@ -30,12 +26,8 @@ export type PlayerStateSnapshot = Readonly<{
   fullReflectTimerMs: number;
   reflectCharge: ResourcePoolSnapshot;
   shieldState: ShieldState;
+  brokenStateTimerMs: number;
 }>;
-
-export type PlayerStateContext = {
-  state: PlayerState;
-  cache: PlayerStateSnapshotCache;
-};
 
 export type PlayerController = {
   getPlayerStateSnapshot: () => PlayerStateSnapshot;

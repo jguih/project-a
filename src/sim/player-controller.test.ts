@@ -17,19 +17,3 @@ describe('PlayerController - Process Player Action', () => {
     expect(after.reflectCharge.value).toBeGreaterThan(0);
   });
 });
-
-describe('PlayerController - State Snapshot', () => {
-  it('returns the same snapshot address if internal state didnt change', () => {
-    // Arrange
-    const player = createPlayerController();
-
-    // Act
-    const first = player.getPlayerStateSnapshot();
-    player.step(100);
-    player.step(116);
-    const second = player.getPlayerStateSnapshot();
-
-    // Assert
-    expect(first).toBe(second);
-  });
-});
