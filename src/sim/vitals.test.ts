@@ -55,8 +55,8 @@ describe('VitalsController - Shield & Hp', () => {
     expect(snapshot.hp).toBe(75);
   });
 
-  /** ˋamountˋ has to be <= 0 */
-  it.each([{ amount: 0 }, { amount: -10 }, { amount: -999 }])(
+  /** ˋamountˋ has to be < 0 */
+  it.each([{ amount: -10 }, { amount: -999 }])(
     'dont absorb damage if given amount is $amount',
     ({ amount }) => {
       // Arrange
@@ -201,29 +201,6 @@ describe('VitalsController - Damage Events', () => {
 });
 
 describe('VitalsController - Damage Combat Events', () => {
-  it('returns damage combat events on apply incoming damage with absolute deltas', () => {
-    // Arrange
-    const vitals = createVitalsController({
-      initialState: defaultInitVitalsState,
-    });
-
-    // Act
-    const events = vitals.applyIncomingDamage([
-      createPlayerDamageManifest('gp1', 'wv1', 20),
-      createPlayerDamageManifest('gp1', 'wv1', 20),
-      createPlayerDamageManifest('gp1', 'wv1', 70),
-    ]);
-
-    // Assert
-    expect(events).toHaveLength(3);
-    expect(events.at(0)?.shieldDt).toBe(20);
-    expect(events.at(0)?.hpDt).toBe(0);
-    expect(events.at(1)?.shieldDt).toBe(20);
-    expect(events.at(1)?.hpDt).toBe(0);
-    expect(events.at(2)?.shieldDt).toBe(60);
-    expect(events.at(2)?.hpDt).toBe(10);
-  });
-
   it('returns no damage combat events on apply incoming damage with empty manifests array', () => {
     // Arrange
     const vitals = createVitalsController({

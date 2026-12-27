@@ -5,7 +5,6 @@ import type {
   ResolvedDamageManifestId,
 } from './common/damage-manifest.types';
 import { createResourcePool } from './common/resource-pool';
-import { createSnapshotCache } from './common/snapshot-cache';
 import { buildQueue } from './data-structure/queue';
 import {
   type CreateVitalsControllerParams,
@@ -13,20 +12,22 @@ import {
   type VitalsController,
   type VitalsDamageEventTarget,
   type VitalsState,
-  type VitalsStateContext,
   type VitalsStateSnapshot,
-  type VitalsStateSnapshotCache,
 } from './vitals.types';
+
+type VitalsStateContext = {
+  state: VitalsState;
+};
 
 //#region static system vitals params
 
-const INITIAL_SHIELD_VALUE: number = 200;
-const INITIAL_MAX_SHIELD_VALUE: number = 200;
-
-const INITIAL_HP_VALUE: number = 50;
-const INITIAL_MAX_HP_VALUE: number = 50;
-
-const MAX_RECENT_DAMAGE_EVENTS = 20;
+const VITALS_CONFIG = {
+  maxRecentDamageEvents: 20,
+  baseHp: 100,
+  baseMaxHp: 100,
+  baseShield: 200,
+  baseMaxShield: 200,
+} as const;
 
 //#endregion
 
@@ -38,26 +39,29 @@ function shouldIgnoreManifest(manifest: ResolvedDamageManifest): boolean {
 
 //#endregion
 
-function createVitalsState(init: InitVitalsState): VitalsState {
+function createVitalsState(init?: InitVitalsState): VitalsState {
   return {
     shield: createResourcePool({
-      init: init.shield,
+      init: init
+        ? init.shield
+        : { value: VITALS_CONFIG.baseShield, maxValue: VITALS_CONFIG.baseMaxShield },
     }),
     hp: createResourcePool({
-      init: init.hp,
+      init: init
+        ? init.hp
+        : { value: VITALS_CONFIG.baseHp, maxValue: VITALS_CONFIG.baseMaxHp },
     }),
     recentDamageEvents: buildQueue(),
   };
 }
 
-function resetVitalsState({ state, cache }: VitalsStateContext) {
+function resetVitalsState({ state }: VitalsStateContext) {
   state.shield = createResourcePool({
-    init: { value: INITIAL_SHIELD_VALUE, maxValue: INITIAL_MAX_SHIELD_VALUE },
+    init: { value: VITALS_CONFIG.baseShield, maxValue: VITALS_CONFIG.baseMaxShield },
   });
   state.hp = createResourcePool({
-    init: { value: INITIAL_HP_VALUE, maxValue: INITIAL_MAX_HP_VALUE },
+    init: { value: VITALS_CONFIG.baseHp, maxValue: VITALS_CONFIG.baseMaxHp },
   });
-  cache.invalidate();
 }
 
 function buildDamageEventKey(
@@ -80,19 +84,18 @@ function recordDamageEvent(
     resolvedAmount,
   });
 
-  if (state.recentDamageEvents.size() > MAX_RECENT_DAMAGE_EVENTS) {
+  if (state.recentDamageEvents.size() > VITALS_CONFIG.maxRecentDamageEvents) {
     state.recentDamageEvents.dequeue();
   }
 }
 
 function applyIncomingDamage(
   manifests: ResolvedDamageManifest[],
-  { state, cache }: VitalsStateContext,
+  { state }: VitalsStateContext,
 ): VitalsCombatEvent[] {
   if (manifests.length <= 0) return [];
 
   const events: VitalsCombatEvent[] = [];
-  let changed = false;
 
   for (const manifest of manifests) {
     if (shouldIgnoreManifest(manifest)) continue;
@@ -101,7 +104,6 @@ function applyIncomingDamage(
     if (manifest.resolvedAmount === 0) {
       // Only emit a damage event so the UI can show a floating 0
       recordDamageEvent(state, manifest.id, 'shield', 0);
-      changed = true;
       continue;
     }
 
@@ -112,14 +114,12 @@ function applyIncomingDamage(
 
     if (shieldDt !== 0) {
       recordDamageEvent(state, manifest.id, 'shield', shieldDt);
-      changed = true;
     }
 
     if (overflow > 0) {
       hpDt = state.hp.sub(overflow);
       if (hpDt !== 0) {
         recordDamageEvent(state, manifest.id, 'hp', hpDt);
-        changed = true;
       }
     }
 
@@ -141,42 +141,25 @@ function applyIncomingDamage(
     }
   }
 
-  if (changed) {
-    cache.invalidate();
-  }
-
   return events;
 }
 
-function healHp(amount: number, { state, cache }: VitalsStateContext): void {
+function healHp(amount: number, { state }: VitalsStateContext): void {
   state.hp.add(amount);
-  cache.invalidate();
 }
 
-function recoverShield(amount: number, { state, cache }: VitalsStateContext): void {
+function recoverShield(amount: number, { state }: VitalsStateContext): void {
   state.shield.add(amount);
-  cache.invalidate();
 }
 
-function buildVitalsStateSnapshot(state: VitalsState): VitalsStateSnapshot {
+function getVitalsSnapshot({ state }: VitalsStateContext): VitalsStateSnapshot {
   return {
     shield: state.shield.value,
-    lastShieldDt: state.shield.lastValueDt,
     maxShield: state.shield.maxValue,
     hp: state.hp.value,
-    lastHpDt: state.hp.lastValueDt,
     maxHp: state.hp.maxValue,
     recentDamageEvents: state.recentDamageEvents.getSnapshot(),
   };
-}
-
-function getVitalsSnapshot({ state, cache }: VitalsStateContext): VitalsStateSnapshot {
-  if (cache.snapshot !== null) {
-    return cache.snapshot;
-  }
-
-  cache.snapshot = buildVitalsStateSnapshot(state);
-  return cache.snapshot;
 }
 
 function applyEffects(effects: VitalsCombatEffect[], ctx: VitalsStateContext) {
@@ -190,16 +173,9 @@ function applyEffects(effects: VitalsCombatEffect[], ctx: VitalsStateContext) {
 export function createVitalsController(
   params: CreateVitalsControllerParams = {},
 ): VitalsController {
-  const init = params.initialState ?? {
-    hp: { value: INITIAL_HP_VALUE, maxValue: INITIAL_MAX_HP_VALUE },
-    shield: { value: INITIAL_SHIELD_VALUE, maxValue: INITIAL_MAX_SHIELD_VALUE },
-  };
-  const state = createVitalsState(init);
-  const cache: VitalsStateSnapshotCache = createSnapshotCache();
-
+  const state = createVitalsState(params.initialState);
   const ctx: VitalsStateContext = {
     state,
-    cache,
   };
 
   return {

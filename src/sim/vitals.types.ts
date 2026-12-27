@@ -5,38 +5,7 @@ import type {
   ResolvedDamageManifestId,
 } from './common/damage-manifest.types';
 import type { ResourcePool, ResourcePoolArgs } from './common/resource-pool';
-import type { StateSnapshotCache } from './common/snapshot-cache';
 import type { Queue, QueueSnapshot } from './data-structure/queue.types';
-
-export type VitalsStateSnapshotCache = StateSnapshotCache<VitalsStateSnapshot>;
-
-// #region Shield
-
-/**
- * State contract for a mutable shield pool with current and maximum bounds.
- */
-export interface ShieldState extends ResourcePool {}
-
-/**
- * Optional initial values used when constructing a {@link ShieldState}.
- */
-export type InitShieldStateArgs = ResourcePoolArgs['init'];
-
-// #endregion Shield
-
-// #region HP
-
-/**
- * State contract for a mutable health (HP) pool with current and maximum bounds.
- */
-export interface HpState extends ResourcePool {}
-
-/**
- * Optional initial values used when constructing an {@link HpState}.
- */
-export type InitHpStateArgs = ResourcePoolArgs['init'];
-
-// #endregion HP
 
 // #region Damage Instances
 
@@ -58,9 +27,9 @@ export type VitalsDamageEvent = Readonly<{
  */
 export interface VitalsState {
   /** Shield sub-state. */
-  shield: ShieldState;
+  shield: ResourcePool;
   /** Health sub-state. */
-  hp: HpState;
+  hp: ResourcePool;
   recentDamageEvents: Readonly<Queue<VitalsDamageEvent>>;
 }
 
@@ -69,31 +38,24 @@ export interface VitalsState {
  */
 export type InitVitalsState = {
   /** Initial shield options. */
-  shield: InitShieldStateArgs;
+  shield: ResourcePoolArgs['init'];
   /** Initial HP options. */
-  hp: InitHpStateArgs;
+  hp: ResourcePoolArgs['init'];
 };
 
 /**
  * Read-only numeric summary of current and maximum vitals for UI or external consumers.
  */
 export interface VitalsStateSnapshot extends Readonly<{
-  /** Current shield value. */
   shield: number;
-  lastShieldDt: number | null;
-  /** Maximum shield value. */
   maxShield: number;
-  /** Current HP value. */
   hp: number;
-  lastHpDt: number | null;
-  /** Maximum HP value. */
   maxHp: number;
   recentDamageEvents: QueueSnapshot<VitalsDamageEvent>;
 }> {}
 
 export type VitalsStateContext = {
   state: VitalsState;
-  cache: VitalsStateSnapshotCache;
 };
 
 /**
