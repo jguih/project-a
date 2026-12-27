@@ -55,35 +55,39 @@
   });
 </script>
 
-<main>
-  <header>
-    <span class="text-truncate title">PROJECT A</span>
-  </header>
-  <section class="vitals">
-    <fieldset>
-      <legend>Stats</legend>
-      <p class="text-truncate">[$S] x250</p>
-      <p class="text-truncate">
-        [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
-        {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
-          <FloatingIndicator text={damageEvent.resolvedAmount} />
-        {/each}
-      </p>
-      <p class="text-truncate">
-        [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
-        {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
-          <FloatingIndicator text={damageEvent.resolvedAmount} />
-        {/each}
-      </p>
-    </fieldset>
-  </section>
-  <section>
-    <fieldset>
-      <legend>{gameState.enemyWave.currentWave?.zoneName}</legend>
-      {#each visibleWaves as { wave, isCurrent } (wave.id)}
-        <fieldset class="wave" class:next-waves={!isCurrent}>
-          <legend>{wave.id}</legend>
+<div class="layout">
+  <aside class="debug-panel">
+    <GameStateDebugger snapshot={gameState} />
+  </aside>
+
+  <main>
+    <header>
+      <span class="text-truncate title">PROJECT A</span>
+    </header>
+    <section class="vitals">
+      <fieldset>
+        <legend>Stats</legend>
+        <p class="text-truncate">[$S] x250</p>
+        <p class="text-truncate">
+          [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
+          {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
+            <FloatingIndicator text={damageEvent.resolvedAmount} />
+          {/each}
+        </p>
+        <p class="text-truncate">
+          [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
+          {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
+            <FloatingIndicator text={damageEvent.resolvedAmount} />
+          {/each}
+        </p>
+      </fieldset>
+    </section>
+    <section class="enemy-wave">
+      <fieldset>
+        <legend>{gameState.enemyWave.currentWave?.zoneName}</legend>
+        {#each visibleWaves as { wave, isCurrent } (wave.id)}
           <ol
+            class:next-waves={!isCurrent}
             in:slide={{ duration: 250, easing: cubicOut }}
             out:slide={{ duration: 200, easing: cubicOut }}
           >
@@ -100,36 +104,47 @@
               </li>
             {/each}
           </ol>
-        </fieldset>
-      {/each}
-    </fieldset>
-  </section>
-  <div class="shield-frame">
-    <Shield
-      onClick={() => handleOnClickShield()}
-      state={gameState.player.shieldState}
-    />
-    <p class="text-truncate shield-charge">
-      [RC] {gameState.player.reflectCharge.value}/{gameState.player.reflectCharge
-        .maxValue}
-    </p>
-  </div>
-  <div>
-    <GameStateDebugger snapshot={gameState} />
-  </div>
-</main>
+        {/each}
+      </fieldset>
+    </section>
+    <div class="shield-frame">
+      <Shield
+        onClick={() => handleOnClickShield()}
+        state={gameState.player.shieldState}
+      />
+      <p class="text-truncate shield-charge">
+        [RC] {gameState.player.reflectCharge.value}/{gameState.player.reflectCharge
+          .maxValue}
+      </p>
+    </div>
+  </main>
+</div>
 
 <style>
-  main {
-    width: var(--content-width);
+  .layout {
+    display: grid;
+    grid-template-columns: clamp(280px, 28vw, 420px) 1fr;
+    width: 100%;
     height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg);
+  }
+
+  .debug-panel {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    border-right: solid 1px #0000003d;
+    background-color: #141414;
+  }
+
+  main {
+    min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 1ch;
-    margin: 0 auto;
-    border-left: solid 1px #0000003d;
-    border-right: solid 1px #0000003d;
-
+    overflow-y: auto;
     background-color: var(--bg);
   }
 
@@ -159,10 +174,6 @@
     }
   }
 
-  .wave {
-    margin: var(--spacing-lg) var(--spacing-md);
-  }
-
   .shield-frame {
     display: block;
     width: fit-content;
@@ -183,5 +194,9 @@
 
   .next-waves {
     opacity: 70%;
+  }
+
+  section.enemy-wave {
+    width: 35%;
   }
 </style>
