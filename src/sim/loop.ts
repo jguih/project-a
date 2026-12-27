@@ -5,7 +5,7 @@ import type {
   GameLoopStateSnapshot,
 } from './loop.types';
 
-export function createGameLoopState(): GameLoopState {
+function createGameLoopState(): GameLoopState {
   return {
     dtMs: 0,
     frameId: null,
@@ -14,7 +14,7 @@ export function createGameLoopState(): GameLoopState {
   };
 }
 
-export function getGameLoopStateSnapshot(state: GameLoopState): GameLoopStateSnapshot {
+function getGameLoopStateSnapshot(state: GameLoopState): GameLoopStateSnapshot {
   return Object.freeze({
     dt: state.dtMs,
     lastTimeMs: state.lastTimeMs,

@@ -111,9 +111,8 @@ describe('EnemyWaveController - Controller Instanciation', () => {
       .enqueue();
 
     // Assert
-    expect(controllerA.getEnemyWaveStateSnapshot().queue.size).toBe(1);
-    expect(controllerB.getEnemyWaveStateSnapshot().queue.size).toBe(0);
-    expect(controllerB.getEnemyWaveStateSnapshot().queue.isEmpty).toBe(true);
+    expect(controllerA.getEnemyWaveStateSnapshot().waveList).toHaveLength(1);
+    expect(controllerB.getEnemyWaveStateSnapshot().waveList).toHaveLength(0);
   });
 });
 
@@ -130,11 +129,10 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     const snapshot = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(snapshot.queue.size).toBe(TEST_ZONE.enemies.length);
-    expect(snapshot.queue.isEmpty).toBe(false);
+    expect(snapshot.waveList).toHaveLength(TEST_ZONE.enemies.length);
   });
 
-  it('preserves FIFO order and head/tail snapshot flags across multiple waves', () => {
+  it('preserves FIFO order across multiple waves', () => {
     // Arrange
     const enemyWaveController = createEnemyWaveController();
     const wave1Id = groupBuilder.waveId;
@@ -148,44 +146,19 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     enemyWaveController.buildEnemyWave(wave1Id).group(wave1Group).enqueue();
     enemyWaveController.buildEnemyWave(wave2Id).group(wave2Group).enqueue();
     enemyWaveController.buildEnemyWave(wave3Id).group(wave3Group).enqueue();
-    const { nodes, size } = enemyWaveController.getEnemyWaveStateSnapshot().queue;
+    const { waveList } = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(size).toBe(3);
-    expect(nodes.map((n) => n.index)).toEqual([0, 1, 2]);
-    expect(nodes.map((n) => n.isHead)).toEqual([true, false, false]);
-    expect(nodes.map((n) => n.isTail)).toEqual([false, false, true]);
-    expect(nodes.map((n) => n.hasNext)).toEqual([true, true, false]);
-    expect(nodes.map((n) => n.data.groups.map((g) => g.amount)).flat()).toEqual([
+    expect(waveList).toHaveLength(3);
+    expect(waveList.map((w) => w.id)).toEqual([wave1Id, wave2Id, wave3Id]);
+    expect(waveList.map((w) => w.groups.map((g) => g.amount)).flat()).toEqual([
       3, 2, 1,
     ]);
-    expect(nodes.map((n) => n.data.groups.map((g) => g.enemy)).flat()).toEqual([
+    expect(waveList.map((w) => w.groups.map((g) => g.enemy)).flat()).toEqual([
       zombie,
       skeleton,
       zombie,
     ]);
-  });
-
-  it('assigns unique node IDs across enqueued waves', () => {
-    // Arrange
-    const enemyWaveController = createEnemyWaveController();
-
-    // Act
-    enemyWaveController
-      .buildEnemyWave(groupBuilder.waveId)
-      .group(groupBuilder.build({ amount: 1, enemy: zombie }))
-      .enqueue();
-    enemyWaveController
-      .buildEnemyWave(groupBuilder.nextWave().waveId)
-      .group(groupBuilder.build({ amount: 2, enemy: zombie }))
-      .enqueue();
-    const ids = enemyWaveController
-      .getEnemyWaveStateSnapshot()
-      .queue.nodes.map((n) => n.id);
-
-    // Assert
-    expect(ids.length).toBe(2);
-    expect(new Set(ids).size).toBe(2);
   });
 
   it('keeps independent wave loads isolated from one another', () => {
@@ -199,31 +172,13 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     // Act
     enemyWaveController.buildEnemyWave(g2Id).group(g2).enqueue();
     enemyWaveController.buildEnemyWave(g1Id).group(g1).enqueue();
-    const nodes = enemyWaveController.getEnemyWaveStateSnapshot().queue.nodes;
+    const { waveList } = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(nodes[0]?.data.groups.map((g) => g.enemy)).toEqual([skeleton]);
-    expect(nodes[0]?.data.groups.map((g) => g.amount)).toEqual([6]);
-    expect(nodes[1]?.data.groups.map((g) => g.enemy)).toEqual([zombie]);
-    expect(nodes[1]?.data.groups.map((g) => g.amount)).toEqual([4]);
-  });
-
-  it('handles a single-wave queue where head and tail are the same node', () => {
-    // Arrange
-    const enemyWaveController = createEnemyWaveController();
-
-    // Act
-    enemyWaveController
-      .buildEnemyWave(groupBuilder.waveId)
-      .group(groupBuilder.build({ amount: 1, enemy: zombie }))
-      .enqueue();
-    const [onlyNode] = enemyWaveController.getEnemyWaveStateSnapshot().queue.nodes;
-
-    // Assert
-    expect(onlyNode?.index).toBe(0);
-    expect(onlyNode?.isHead).toBe(true);
-    expect(onlyNode?.isTail).toBe(true);
-    expect(onlyNode?.hasNext).toBe(false);
+    expect(waveList[0]?.groups.map((g) => g.enemy)).toEqual([skeleton]);
+    expect(waveList[0]?.groups.map((g) => g.amount)).toEqual([6]);
+    expect(waveList[1]?.groups.map((g) => g.enemy)).toEqual([zombie]);
+    expect(waveList[1]?.groups.map((g) => g.amount)).toEqual([4]);
   });
 
   it('chains .group() calls and enqueues a wave with the provided waveId', () => {
@@ -234,11 +189,22 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
 
     // Act
     controller.buildEnemyWave('wave-1').group(g1).group(g2).enqueue();
-    const [node] = controller.getEnemyWaveStateSnapshot().queue.nodes;
+    const [wave] = controller.getEnemyWaveStateSnapshot().waveList;
 
     // Assert
-    expect(node?.data.id).toBe('wave-1');
-    expect(node?.data.groups).toEqual([g1, g2]);
+    expect(wave?.id).toBe('wave-1');
+    expect(wave?.groups).toEqual(
+      [g1, g2].map((g) => ({
+        id: g.id,
+        amount: g.amount,
+        enemy: g.enemy,
+        state: {
+          activeAmount: g.state.activeAmount,
+          attackTimerMs: g.state.attackTimerMs,
+          hp: g.state.hp.getSnapshot(),
+        },
+      })),
+    );
   });
 
   it('ignores subsequent .group() and .enqueue() calls after enqueueing', () => {
@@ -251,16 +217,16 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     // Act
     builder.enqueue();
     builder.group(secondGroup).enqueue();
-    const { nodes, size } = controller.getEnemyWaveStateSnapshot().queue;
+    const { waveList } = controller.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(size).toBe(1);
-    expect(nodes[0]?.data.groups.map((g) => g.id)).toEqual([firstGroup.id]);
+    expect(waveList).toHaveLength(1);
+    expect(waveList[0]?.groups.map((g) => g.id)).toEqual([firstGroup.id]);
   });
 });
 
 describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
-  it('starts with an empty queue snapshot', () => {
+  it('starts with an empty waveList snapshot', () => {
     // Arrange
     const controller = createEnemyWaveController();
 
@@ -268,9 +234,7 @@ describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
     const snapshot = controller.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(snapshot.queue.size).toBe(0);
-    expect(snapshot.queue.isEmpty).toBe(true);
-    expect(snapshot.queue.nodes).toEqual([]);
+    expect(snapshot.waveList).toEqual([]);
   });
 
   it('starts with currentWave as null', () => {
@@ -287,90 +251,27 @@ describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
   it('returns a snapshot that does not reflect later enqueues', () => {
     // Arrange
     const enemyWaveController = createEnemyWaveController();
+    const firstWaveId = groupBuilder.waveId;
     enemyWaveController
-      .buildEnemyWave(groupBuilder.waveId)
+      .buildEnemyWave(firstWaveId)
       .group(groupBuilder.build({ amount: 2, enemy: zombie }))
       .enqueue();
 
     // Act
     const firstSnapshot = enemyWaveController.getEnemyWaveStateSnapshot();
+    const secondWaveId = groupBuilder.nextWave().waveId;
     enemyWaveController
-      .buildEnemyWave(groupBuilder.nextWave().waveId)
+      .buildEnemyWave(secondWaveId)
       .group(groupBuilder.build({ amount: 3, enemy: skeleton }))
       .enqueue();
     const secondSnapshot = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(firstSnapshot.queue.size).toBe(1);
-    expect(firstSnapshot.queue.nodes[0]?.isTail).toBe(true);
-    expect(firstSnapshot.queue.nodes[0]?.hasNext).toBe(false);
-
-    expect(secondSnapshot.queue.size).toBe(2);
-    expect(secondSnapshot.queue.nodes[0]?.isTail).toBe(false);
-    expect(secondSnapshot.queue.nodes[0]?.hasNext).toBe(true);
-  });
-
-  it('returns the cached snapshot reference when unchanged and during timer-only steps', () => {
-    // Arrange
-    const controller = createEnemyWaveController();
-    controller
-      .buildEnemyWave(groupBuilder.waveId)
-      .group(groupBuilder.build({ amount: 2, enemy: zombie }))
-      .enqueue();
-    controller.step(0);
-
-    // Act
-    const s1 = controller.getEnemyWaveStateSnapshot();
-    const s2 = controller.getEnemyWaveStateSnapshot();
-    controller.step(50); // advances attackTimerMs only
-    const s3 = controller.getEnemyWaveStateSnapshot();
-
-    // Assert
-    expect(s2).toBe(s1);
-    expect(s3).toBe(s1);
-  });
-
-  it('keeps the cached snapshot reference on empty damage manifests and invalidates on state changes', () => {
-    // Arrange
-    const controller = createEnemyWaveController();
-    const beforeEnqueue = controller.getEnemyWaveStateSnapshot();
-
-    // Act / Assert - enqueue
-    controller
-      .buildEnemyWave(groupBuilder.waveId)
-      .group(groupBuilder.build({ amount: 1, enemy: zombie }))
-      .enqueue();
-    const afterEnqueue = controller.getEnemyWaveStateSnapshot();
-    expect(afterEnqueue).not.toBe(beforeEnqueue);
-
-    // Act / Assert - dequeue
-    controller.step(0);
-    const afterDequeue = controller.getEnemyWaveStateSnapshot();
-    expect(afterDequeue).not.toBe(afterEnqueue);
-
-    // Act / Assert - empty manifests do not invalidate
-    controller.applyIncomingDamageToCurrentWave([]);
-    const afterEmptyManifests = controller.getEnemyWaveStateSnapshot();
-    expect(afterEmptyManifests).toBe(afterDequeue);
-    expect(
-      afterEmptyManifests.currentWave?.groups.map((g) => g.state.activeAmount),
-    ).toEqual([1]);
-
-    // Act / Assert - damage invalidates
-    const waveId = afterDequeue.currentWave!.id;
-    const groupId = afterDequeue.currentWave!.groups[0]!.id;
-    controller.applyIncomingDamageToCurrentWave([
-      createEnemyDamageManifest(groupId, waveId, 10),
+    expect(firstSnapshot.waveList.map((w) => w.id)).toEqual([firstWaveId]);
+    expect(secondSnapshot.waveList.map((w) => w.id)).toEqual([
+      firstWaveId,
+      secondWaveId,
     ]);
-    const afterKill = controller.getEnemyWaveStateSnapshot();
-    expect(afterKill).not.toBe(afterDequeue);
-    expect(afterKill.currentWave?.groups.map((g) => g.state.activeAmount)).toEqual([0]);
-
-    // Act / Assert - wave clear invalidates
-    controller.step(0);
-    const afterClear = controller.getEnemyWaveStateSnapshot();
-    expect(afterClear).not.toBe(afterKill);
-    expect(afterClear.currentWave).toBeNull();
   });
 
   it('isolates currentWave snapshots from later damage and external mutation', () => {
@@ -386,21 +287,24 @@ describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
     const groupId = firstSnapshot.currentWave!.groups[0]!.id;
 
     // Act
-    firstSnapshot.currentWave!.groups[0]!.state.hp = 999;
+    firstSnapshot.currentWave!.groups[0]!.state.hp = {
+      ...firstSnapshot.currentWave!.groups[0]!.state.hp,
+      value: 999,
+    };
     controller.applyIncomingDamageToCurrentWave([
       createEnemyDamageManifest(groupId, waveId, 10),
     ]);
     const secondSnapshot = controller.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(secondSnapshot.currentWave!.groups[0]!.state.hp).toBe(10);
+    expect(secondSnapshot.currentWave!.groups[0]!.state.hp.value).toBe(10);
     expect(secondSnapshot.currentWave!.groups[0]!.state.activeAmount).toBe(1);
     expect(firstSnapshot.currentWave!.groups[0]!.state.activeAmount).toBe(2);
   });
 });
 
 describe('EnemyWaveController - getRemainingEnemiesCount', () => {
-  it('returns 0 when both queue and currentWave are empty', () => {
+  it('returns 0 when both waveList and currentWave are empty', () => {
     // Arrange
     const controller = createEnemyWaveController();
 
@@ -408,7 +312,7 @@ describe('EnemyWaveController - getRemainingEnemiesCount', () => {
     expect(controller.getRemainingEnemiesCount()).toBe(0);
   });
 
-  it('sums activeAmount across both currentWave and queued waves and drops only on kills', () => {
+  it('sums activeAmount across both currentWave and pending waves and drops only on kills', () => {
     // Arrange
     const controller = createEnemyWaveController();
     const firstWaveId = groupBuilder.waveId;
@@ -423,10 +327,10 @@ describe('EnemyWaveController - getRemainingEnemiesCount', () => {
       .group(groupBuilder.build({ amount: 4, enemy: zombie }))
       .enqueue();
 
-    // Act / Assert - all queued (3 + 4)
+    // Act / Assert - all pending (3 + 4)
     expect(controller.getRemainingEnemiesCount()).toBe(7);
 
-    // Act / Assert - wave 1 dequeued into currentWave (still 3 active + 4 queued)
+    // Act / Assert - wave 1 active in currentWave (still 3 active + 4 pending)
     controller.step(0);
     expect(controller.getRemainingEnemiesCount()).toBe(7);
 
@@ -458,10 +362,10 @@ describe('EnemyWaveController - getRemainingEnemiesCount', () => {
       'Current wave should have no active enemies',
     ).toBe(0);
 
-    // Act / Assert - clears wave 1, dequeues wave 2, wipes wave 2
+    // Act / Assert - clears wave 1, activates wave 2, wipes wave 2
     controller.step(0); // Clear first wave
     expect(controller.getRemainingEnemiesCount()).toBe(4);
-    controller.step(0); // Dequeues next wave
+    controller.step(0); // Activate next wave
     const afterClearFirstWave = controller.getEnemyWaveStateSnapshot();
     const wave2GroupId = afterClearFirstWave.currentWave!.groups[0]!.id;
     controller.applyIncomingDamageToCurrentWave([

@@ -12,7 +12,7 @@
     cancelFrame: cancelAnimationFrame,
   });
   let gameState: GameStateSnapshot = $state.raw(getGameStateSnapshot());
-  let enemyWaves: EnemyWaveSnapshot[] = $derived(gameState.enemyWave.queue);
+  let enemyWaves: EnemyWaveSnapshot[] = $derived(gameState.enemyWave.waveList);
   let vitalsDamageEvents = $derived.by(() => {
     const damageEvents = gameState.vitals.recentDamageEvents.nodes.map((n) => n.data);
     const toShield = [];

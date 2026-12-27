@@ -5,10 +5,7 @@ import type {
   ResolvedDamageManifest,
 } from './common/damage-manifest.types'; // Note: verify 'damange' spelling if your file is 'damage-manifest.types'
 import type { ResourcePool, ResourcePoolSnapshot } from './common/resource-pool';
-import type { StateSnapshotCache } from './common/snapshot-cache';
 import type { Enemy } from './entity/enemy';
-
-export type EnemyWaveSnapshotCache = StateSnapshotCache<EnemyWaveStateSnapshot>;
 
 // #region Enemy and Group Models
 
@@ -89,33 +86,27 @@ export type EnemyWaveSnapshot = {
 };
 
 /**
- * Queue of pending {@link EnemyWave} batches awaiting dispatch.
+ * List of pending {@link EnemyWave} batches awaiting dispatch.
  */
-export type EnemyWaveQueue = Array<EnemyWave>;
+export type EnemyWaveList = Array<EnemyWave>;
 
 /**
- * Read-only, inspection-friendly view of {@link EnemyWaveQueue}.
+ * Read-only, inspection-friendly view of {@link EnemyWaveList}.
  *
  * Used by tests and UI/telemetry to assert `size`, `isEmpty`, ordering flags (`isHead`, `isTail`,
  * `hasNext`), and unique node IDs without mutating the queue.
  */
-export type EnemyWaveQueueSnapshot = Array<EnemyWaveSnapshot>;
+export type EnemyWaveListSnapshot = Array<EnemyWaveSnapshot>;
 
 /**
  * Mutable encounter-level wave state owned by the wave controller.
  */
 export type EnemyWaveState = {
   /** Pending waves in FIFO dispatch order. */
-  queue: EnemyWaveQueue;
+  waveList: EnemyWaveList;
   /** Wave currently engaged in combat, or `null` when no wave is active. */
   currentWave: EnemyWave | null;
   currentWaveIndex: number;
-  /**
-   * Accumulated elapsed time in milliseconds since a wave last attacked. Used to invalidate snapshot's cache when it crosses a certain value.
-   *
-   * @default 0
-   */
-  attackTimerThresholdMs: number;
   /** When `true`, the enemy wave simulation will be skipped */
   paused: boolean;
 };
@@ -126,7 +117,7 @@ export type EnemyWaveState = {
  * Must not reflect subsequent enqueues or mutations (verified by snapshot-isolation tests).
  */
 export type EnemyWaveStateSnapshot = Readonly<{
-  queue: EnemyWaveQueueSnapshot;
+  waveList: EnemyWaveListSnapshot;
   currentWave: EnemyWaveSnapshot | null;
 }>;
 
@@ -147,17 +138,12 @@ export type EnemyWaveBuilder = {
    */
   group: (args: EnemyGroup) => EnemyWaveBuilder;
   /**
-   * Commits the assembled wave to the controller's FIFO queue.
+   * Commits the assembled wave to the controller's enemy wave queue.
    *
    * Should be called once per builder instance.
    */
   enqueue: () => void;
 };
-
-/**
- * Lifecycle state for a wave being constructed prior to or after queuing.
- */
-export type WaveDraft = { status: 'draft'; wave: EnemyWave } | { status: 'enqueued' };
 
 // #endregion
 
@@ -170,11 +156,6 @@ export type EnemyWaveStepResult = Readonly<{
   /** Raw outgoing damage manifests emitted by attacking groups on this tick. */
   manifests: DamageManifest[];
 }>;
-
-export type EnemyWaveContext = {
-  state: EnemyWaveState;
-  cache: EnemyWaveSnapshotCache;
-};
 
 /**
  * Orchestration boundary for constructing waves, advancing combat ticks, and inspecting state.
