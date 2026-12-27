@@ -3,7 +3,6 @@
   import EnemyGroupAttackTimer from './lib/components/EnemyGroupAttackTimer.svelte';
   import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
   import Shield from './lib/components/Shield.svelte';
-  import type { EnemyWaveSnapshot } from './sim/enemy-wave.types';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
   import type { GameStateSnapshot } from './sim/orchestration/game-session-composer.types';
 
@@ -12,7 +11,6 @@
     cancelFrame: cancelAnimationFrame,
   });
   let gameState: GameStateSnapshot = $state.raw(getGameStateSnapshot());
-  let enemyWaves: EnemyWaveSnapshot[] = $derived(gameState.enemyWave.waveList);
   let vitalsDamageEvents = $derived.by(() => {
     const damageEvents = gameState.vitals.recentDamageEvents.nodes.map((n) => n.data);
     const toShield = [];
@@ -80,7 +78,7 @@
         {/each}
       </ol>
     {/if}
-    {#each enemyWaves as wave (wave.id)}
+    {#each gameState.enemyWave.waveList as wave (wave.id)}
       <ol class="next-waves">
         {#each wave.groups as group (group.id)}
           <li>

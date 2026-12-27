@@ -43,17 +43,6 @@ export function composeGameSession({
     }
   };
 
-  const maybePublish = (next: GameStateSnapshot) => {
-    if (
-      latestSnapshot.enemyWave === next.enemyWave &&
-      latestSnapshot.vitals === next.vitals &&
-      latestSnapshot.player === next.player
-    )
-      return;
-
-    publish(next);
-  };
-
   const gameLoopController = createGameLoopController({
     requestFrame,
     cancelFrame,
@@ -86,7 +75,7 @@ export function composeGameSession({
       vitalsController.applyEffects(effects.toVitals);
       playerController.applyEffects(effects.toPlayerState);
 
-      maybePublish(buildGameSnapshot());
+      publish(buildGameSnapshot());
     },
   });
 
@@ -95,7 +84,7 @@ export function composeGameSession({
     playerController,
     enemyWaveController,
     notifyGameStateChange() {
-      maybePublish(buildGameSnapshot());
+      publish(buildGameSnapshot());
     },
   });
 
