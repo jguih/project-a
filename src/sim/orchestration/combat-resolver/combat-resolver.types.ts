@@ -9,7 +9,7 @@ export type ResolvedManifestsBuckets = Readonly<{
 export type ManifestsResolverResult = ResolvedManifestsBuckets;
 
 export type ResolveCombatEventsContext = Readonly<{
-  playerState: () => PlayerStateSnapshot;
+  playerState: PlayerStateSnapshot;
 }>;
 
 export type ResolveDamageManifestsContext = ResolveCombatEventsContext;

@@ -1,8 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { cubicOut } from 'svelte/easing';
+  import { slide } from 'svelte/transition';
   import EnemyGroupAttackTimer from './lib/components/EnemyGroupAttackTimer.svelte';
   import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
   import Shield from './lib/components/Shield.svelte';
+  import type { EnemyWaveSnapshot } from './sim/enemy-wave.types';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
   import type { GameStateSnapshot } from './sim/orchestration/game-session-composer.types';
 
@@ -11,6 +14,15 @@
     cancelFrame: cancelAnimationFrame,
   });
   let gameState: GameStateSnapshot = $state.raw(getGameStateSnapshot());
+  let nextWaves: EnemyWaveSnapshot[] = $derived(
+    gameState.enemyWave.nextWaves.slice(0, 2),
+  );
+  const visibleWaves = $derived([
+    ...(gameState.enemyWave.currentWave
+      ? [{ wave: gameState.enemyWave.currentWave, isCurrent: true }]
+      : []),
+    ...nextWaves.map((wave) => ({ wave, isCurrent: false })),
+  ]);
   let vitalsDamageEvents = $derived.by(() => {
     const damageEvents = gameState.vitals.recentDamageEvents.nodes.map((n) => n.data);
     const toShield = [];
@@ -65,25 +77,22 @@
     </fieldset>
   </section>
   <section>
-    {#if gameState.enemyWave.currentWave}
-      <ol>
-        {#each gameState.enemyWave.currentWave.groups as group (group.id)}
-          <li>
-            [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
-              .value}/{group.state.hp.maxValue}HP <EnemyGroupAttackTimer
-              attackTimerMs={group.state.attackTimerMs}
-              attackFrequencyMs={group.enemy.attackFrequencyMs}
-            />
-          </li>
-        {/each}
-      </ol>
-    {/if}
-    {#each gameState.enemyWave.waveList as wave (wave.id)}
-      <ol class="next-waves">
+    {#each visibleWaves as { wave, isCurrent } (wave.id)}
+      <ol
+        class:next-waves={!isCurrent}
+        in:slide={{ duration: 250, easing: cubicOut }}
+        out:slide={{ duration: 200, easing: cubicOut }}
+      >
         {#each wave.groups as group (group.id)}
           <li>
             [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
               .value}/{group.state.hp.maxValue}HP
+            {#if isCurrent}
+              <EnemyGroupAttackTimer
+                attackTimerMs={group.state.attackTimerMs}
+                attackFrequencyMs={group.enemy.attackFrequencyMs}
+              />
+            {/if}
           </li>
         {/each}
       </ol>
@@ -153,6 +162,7 @@
     list-style: none;
     margin: 6px 0;
     padding: 0;
+    transition: opacity 150ms ease;
   }
 
   .next-waves {

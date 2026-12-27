@@ -52,6 +52,10 @@ function resolveEnemyManifest(
   if (manifest.amount <= 0) return;
 
   if (playerState.shieldState === 'full-reflect') {
+    /**
+     * Full-reflect thorns managed here, so it scales of the
+     * raw enemy damage instead of damage taken
+     */
     buckets.toEnemyWave.push({
       id: nextManifestId(),
       to: manifest.from,
@@ -64,7 +68,7 @@ function resolveEnemyManifest(
 
 export function resolveDamageManifests(
   incomingManifests: DamageManifest[],
-  context: ResolveDamageManifestsContext,
+  { playerState }: ResolveDamageManifestsContext,
 ): ManifestsResolverResult {
   const buckets: ResolvedManifestsBuckets = {
     toVitals: [],
@@ -73,7 +77,7 @@ export function resolveDamageManifests(
 
   for (const manifest of incomingManifests) {
     if (manifest.from.side === 'enemy') {
-      resolveEnemyManifest(manifest, buckets, context.playerState());
+      resolveEnemyManifest(manifest, buckets, playerState);
     }
     // Player-originated manifests are not handled yet.
   }
@@ -81,68 +85,9 @@ export function resolveDamageManifests(
   return buckets;
 }
 
-function resolveCombatEvent(
-  event: CombatEvent,
-  effects: EffectsBuckets,
-  playerState: PlayerStateSnapshot,
-) {
-  switch (event.kind) {
-    case 'player-defeated': {
-      effects.toPlayerState.push({
-        kind: 'break-shield',
-      });
-      effects.toEnemyWave.push({ kind: 'pause' });
-      break;
-    }
-    case 'shield-recovered': {
-      effects.toVitals.push({
-        kind: 'reset',
-      });
-      effects.toEnemyWave.push({ kind: 'resume' });
-      break;
-    }
-    case 'player-damaged': {
-      if (!event.attacker) break;
-      if (playerState.shieldState !== 'whole') {
-        /**
-         * Thorns damage during 'full-reflect' mode is handled in phase (2)
-         * as a resolved manifest
-         */
-        break;
-      }
-
-      const totalDamageTaken = event.hpDt + event.shieldDt;
-      if (totalDamageTaken <= 0) break;
-
-      const thornsDamage = computeThornsDamage(totalDamageTaken, {
-        event,
-        playerState,
-      });
-
-      effects.toEnemyWave.push({
-        kind: 'thorns',
-        resolvedManifest: {
-          id: nextManifestId(),
-          from: { side: 'player' },
-          to: event.attacker,
-          kind: 'thorns',
-          resolvedAmount: thornsDamage,
-        },
-      });
-
-      effects.toPlayerState.push({
-        kind: 'drain-reflect-charge',
-        amount: computeReflectChargeDrain(),
-      });
-
-      break;
-    }
-  }
-}
-
 export function resolveCombatEvents(
   events: CombatEvent[],
-  context: ResolveCombatEventsContext,
+  { playerState }: ResolveCombatEventsContext,
 ): EffectsBuckets {
   const effects: EffectsBuckets = {
     toEnemyWave: [],
@@ -151,7 +96,59 @@ export function resolveCombatEvents(
   };
 
   for (const event of events) {
-    resolveCombatEvent(event, effects, context.playerState());
+    switch (event.kind) {
+      case 'player-defeated': {
+        effects.toPlayerState.push({
+          kind: 'break-shield',
+        });
+        effects.toEnemyWave.push({ kind: 'pause' });
+        break;
+      }
+      case 'shield-recovered': {
+        effects.toVitals.push({
+          kind: 'reset',
+        });
+        effects.toEnemyWave.push({ kind: 'retreat-waves', count: 2 });
+        effects.toEnemyWave.push({ kind: 'resume' });
+        break;
+      }
+      case 'player-damaged': {
+        if (!event.attacker) break;
+        if (playerState.shieldState !== 'whole') {
+          /**
+           * Thorns damage during 'full-reflect' mode is handled in phase (2)
+           * as a resolved manifest
+           */
+          break;
+        }
+
+        const totalDamageTaken = event.hpDt + event.shieldDt;
+        if (totalDamageTaken <= 0) break;
+
+        const thornsDamage = computeThornsDamage(totalDamageTaken, {
+          event,
+          playerState,
+        });
+
+        effects.toEnemyWave.push({
+          kind: 'thorns',
+          resolvedManifest: {
+            id: nextManifestId(),
+            from: { side: 'player' },
+            to: event.attacker,
+            kind: 'thorns',
+            resolvedAmount: thornsDamage,
+          },
+        });
+
+        effects.toPlayerState.push({
+          kind: 'drain-reflect-charge',
+          amount: computeReflectChargeDrain(),
+        });
+
+        break;
+      }
+    }
   }
 
   return effects;

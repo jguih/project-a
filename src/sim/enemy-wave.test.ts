@@ -111,8 +111,8 @@ describe('EnemyWaveController - Controller Instanciation', () => {
       .enqueue();
 
     // Assert
-    expect(controllerA.getEnemyWaveStateSnapshot().waveList).toHaveLength(1);
-    expect(controllerB.getEnemyWaveStateSnapshot().waveList).toHaveLength(0);
+    expect(controllerA.getEnemyWaveStateSnapshot().nextWaves).toHaveLength(1);
+    expect(controllerB.getEnemyWaveStateSnapshot().nextWaves).toHaveLength(0);
   });
 });
 
@@ -129,7 +129,7 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     const snapshot = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(snapshot.waveList).toHaveLength(TEST_ZONE.enemies.length);
+    expect(snapshot.nextWaves).toHaveLength(TEST_ZONE.enemies.length);
   });
 
   it('preserves FIFO order across multiple waves', () => {
@@ -146,7 +146,7 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     enemyWaveController.buildEnemyWave(wave1Id).group(wave1Group).enqueue();
     enemyWaveController.buildEnemyWave(wave2Id).group(wave2Group).enqueue();
     enemyWaveController.buildEnemyWave(wave3Id).group(wave3Group).enqueue();
-    const { waveList } = enemyWaveController.getEnemyWaveStateSnapshot();
+    const { nextWaves: waveList } = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
     expect(waveList).toHaveLength(3);
@@ -172,7 +172,7 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     // Act
     enemyWaveController.buildEnemyWave(g2Id).group(g2).enqueue();
     enemyWaveController.buildEnemyWave(g1Id).group(g1).enqueue();
-    const { waveList } = enemyWaveController.getEnemyWaveStateSnapshot();
+    const { nextWaves: waveList } = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
     expect(waveList[0]?.groups.map((g) => g.enemy)).toEqual([skeleton]);
@@ -189,7 +189,7 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
 
     // Act
     controller.buildEnemyWave('wave-1').group(g1).group(g2).enqueue();
-    const [wave] = controller.getEnemyWaveStateSnapshot().waveList;
+    const [wave] = controller.getEnemyWaveStateSnapshot().nextWaves;
 
     // Assert
     expect(wave?.id).toBe('wave-1');
@@ -217,7 +217,7 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     // Act
     builder.enqueue();
     builder.group(secondGroup).enqueue();
-    const { waveList } = controller.getEnemyWaveStateSnapshot();
+    const { nextWaves: waveList } = controller.getEnemyWaveStateSnapshot();
 
     // Assert
     expect(waveList).toHaveLength(1);
@@ -234,7 +234,7 @@ describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
     const snapshot = controller.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(snapshot.waveList).toEqual([]);
+    expect(snapshot.nextWaves).toEqual([]);
   });
 
   it('starts with currentWave as null', () => {
@@ -267,8 +267,8 @@ describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
     const secondSnapshot = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(firstSnapshot.waveList.map((w) => w.id)).toEqual([firstWaveId]);
-    expect(secondSnapshot.waveList.map((w) => w.id)).toEqual([
+    expect(firstSnapshot.nextWaves.map((w) => w.id)).toEqual([firstWaveId]);
+    expect(secondSnapshot.nextWaves.map((w) => w.id)).toEqual([
       firstWaveId,
       secondWaveId,
     ]);

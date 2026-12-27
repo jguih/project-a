@@ -5,6 +5,7 @@ import type {
   ResolvedDamageManifest,
 } from './common/damage-manifest.types';
 import { atLeast, atMost } from './common/math';
+import { createResourcePool } from './common/resource-pool';
 import type {
   EnemyGroup,
   EnemyGroupSnapshot,
@@ -94,7 +95,7 @@ function getEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnapsho
           groups: state.currentWave.groups.map(buildGroupSnapshot),
         }
       : null,
-    waveList: state.waveList.slice(nextWaveStartIndex).map((w) => ({
+    nextWaves: state.waveList.slice(nextWaveStartIndex).map((w) => ({
       id: w.id,
       groups: w.groups.map(buildGroupSnapshot),
     })),
@@ -117,6 +118,25 @@ function getRemainingEnemiesCount(state: EnemyWaveState) {
   return enemiesLeft;
 }
 
+function cloneWave(w: EnemyWave): EnemyWave {
+  const cloneGroup = (g: EnemyGroup): EnemyGroup => {
+    return {
+      ...g,
+      state: {
+        ...g.state,
+        hp: createResourcePool({
+          init: { value: g.state.hp.value, maxValue: g.state.hp.maxValue },
+        }),
+      },
+    };
+  };
+
+  return {
+    ...w,
+    groups: w.groups.map(cloneGroup),
+  };
+}
+
 function step(dtMs: number, state: EnemyWaveState): EnemyWaveStepResult {
   if (state.paused) {
     if (state.currentWave) {
@@ -131,7 +151,7 @@ function step(dtMs: number, state: EnemyWaveState): EnemyWaveStepResult {
     const nextWaveIndex = Math.min(state.currentWaveIndex + 1, state.waveList.length);
     const nextWave = state.waveList.at(nextWaveIndex);
     if (nextWave) {
-      state.currentWave = nextWave;
+      state.currentWave = cloneWave(nextWave);
       state.currentWaveIndex = nextWaveIndex;
     }
   }
@@ -235,12 +255,22 @@ function applyEffects(effects: EnemyWaveCombatEffect[], state: EnemyWaveState): 
         break;
       }
       case 'resume': {
-        if (!state.paused) continue;
+        if (!state.paused) break;
         state.paused = false;
         break;
       }
       case 'thorns': {
         applyIncomingDamageToCurrentWave([effect.resolvedManifest], state);
+        break;
+      }
+      case 'retreat-waves': {
+        const nextWaveIndex = Math.max(state.currentWaveIndex - effect.count, 0);
+        const nextWave = state.waveList.at(nextWaveIndex);
+        if (!nextWave) break;
+        state.currentWave = nextWave;
+        state.currentWaveIndex = nextWaveIndex;
+        console.warn(state.currentWave);
+        break;
       }
     }
   }

@@ -117,7 +117,7 @@ export type EnemyWaveState = {
  * Must not reflect subsequent enqueues or mutations (verified by snapshot-isolation tests).
  */
 export type EnemyWaveStateSnapshot = Readonly<{
-  waveList: EnemyWaveListSnapshot;
+  nextWaves: EnemyWaveListSnapshot;
   currentWave: EnemyWaveSnapshot | null;
 }>;
 

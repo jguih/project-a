@@ -9,7 +9,8 @@ export type PlayerStateCombatEffect =
 export type EnemyWaveCombatEffect =
   | Readonly<{ kind: 'pause' }>
   | Readonly<{ kind: 'resume' }>
-  | Readonly<{ kind: 'thorns'; resolvedManifest: ResolvedDamageManifest }>;
+  | Readonly<{ kind: 'thorns'; resolvedManifest: ResolvedDamageManifest }>
+  | Readonly<{ kind: 'retreat-waves'; count: number }>;
 
 export type EffectsBuckets = Readonly<{
   toEnemyWave: EnemyWaveCombatEffect[];
