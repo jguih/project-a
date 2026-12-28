@@ -270,10 +270,6 @@ function applyEffects(effects: EnemyWaveCombatEffect[], state: EnemyWaveState): 
         state.paused = false;
         break;
       }
-      case 'thorns': {
-        applyIncomingDamageToCurrentWave([effect.resolvedManifest], state);
-        break;
-      }
       case 'retreat-waves': {
         const nextWaveIndex = Math.max(state.currentWaveIndex - effect.count, 0);
         const nextWave = state.waveList.at(nextWaveIndex);

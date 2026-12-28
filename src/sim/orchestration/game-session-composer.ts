@@ -2,10 +2,12 @@ import { createEnemyWaveController } from '../enemy-wave';
 import { createGameLoopController } from '../loop';
 import { createPlayerController } from '../player-controller';
 import { createVitalsController } from '../vitals';
+import { createWalletController } from '../wallet';
 import {
   resolveCombatEvents,
   resolveDamageManifests,
 } from './combat-resolver/combat-resolver';
+import { computeCurrencyRewards } from './currency-rewards';
 import { createGameController } from './game-controller';
 import type {
   GameSession,
@@ -23,6 +25,7 @@ export function composeGameSession({
   const vitalsController = createVitalsController();
   const enemyWaveController = createEnemyWaveController();
   const playerController = createPlayerController();
+  const walletController = createWalletController();
 
   const buildGameSnapshot = (): GameStateSnapshot => {
     const snapshot: GameStateSnapshot = {
@@ -71,9 +74,18 @@ export function composeGameSession({
       );
 
       // 5. Apply combat effects
-      enemyWaveController.applyEffects(effects.toEnemyWave);
+      const secondaryEnemyWaveEvents =
+        enemyWaveController.applyIncomingDamageToCurrentWave(effects.toEnemyWaveDamage);
       vitalsController.applyEffects(effects.toVitals);
+      enemyWaveController.applyEffects(effects.toEnemyWave);
       playerController.applyEffects(effects.toPlayerState);
+
+      // 6. Award currency
+      const currencyRewards = computeCurrencyRewards([
+        ...enemyWaveEvents,
+        ...secondaryEnemyWaveEvents,
+      ]);
+      walletController.applyCurrencyRewards(currencyRewards);
 
       publish(buildGameSnapshot());
     },

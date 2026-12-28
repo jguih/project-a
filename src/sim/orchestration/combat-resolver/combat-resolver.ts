@@ -90,6 +90,7 @@ export function resolveCombatEvents(
   { playerState }: ResolveCombatEventsContext,
 ): EffectsBuckets {
   const effects: EffectsBuckets = {
+    toEnemyWaveDamage: [],
     toEnemyWave: [],
     toVitals: [],
     toPlayerState: [],
@@ -130,15 +131,12 @@ export function resolveCombatEvents(
           playerState,
         });
 
-        effects.toEnemyWave.push({
+        effects.toEnemyWaveDamage.push({
+          id: nextManifestId(),
+          from: { side: 'player' },
+          to: event.attacker,
           kind: 'thorns',
-          resolvedManifest: {
-            id: nextManifestId(),
-            from: { side: 'player' },
-            to: event.attacker,
-            kind: 'thorns',
-            resolvedAmount: thornsDamage,
-          },
+          resolvedAmount: thornsDamage,
         });
 
         effects.toPlayerState.push({

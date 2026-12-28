@@ -24,6 +24,8 @@ export type ResolveCombatEventsContext = Readonly<{
 export type ResolveDamageManifestsContext = ResolveCombatEventsContext;
 
 export type EffectsBuckets = Readonly<{
+  /** Used when dealing damage back to enemies requires the player to take damage first */
+  toEnemyWaveDamage: ResolvedDamageManifest[];
   toEnemyWave: EnemyWaveCombatEffect[];
   toVitals: VitalsCombatEffect[];
   toPlayerState: PlayerStateCombatEffect[];

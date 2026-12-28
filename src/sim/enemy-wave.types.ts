@@ -27,7 +27,6 @@ export type EnemyWaveCombatEvent =
 export type EnemyWaveCombatEffect =
   | Readonly<{ kind: 'pause' }>
   | Readonly<{ kind: 'resume' }>
-  | Readonly<{ kind: 'thorns'; resolvedManifest: ResolvedDamageManifest }>
   | Readonly<{ kind: 'retreat-waves'; count: number }>;
 
 // #endregion
