@@ -69,7 +69,7 @@
         <section class="vitals">
           <fieldset>
             <legend>Stats</legend>
-            <p class="text-truncate">[$S] x250</p>
+            <p class="text-truncate">[$S] x{gameState.wallet.shards}</p>
             <p class="text-truncate">
               [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
               {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
@@ -175,7 +175,7 @@
   }
 
   .game-left-frame {
-    border-right: 1ch double var(--neutral-border);
+    border-right: 2px solid var(--neutral-border);
 
     display: flex;
     flex-direction: column;
@@ -183,7 +183,7 @@
   }
 
   .upgrades {
-    border-left: 1ch double var(--neutral-border);
+    border-left: 2px solid var(--neutral-border);
   }
 
   header {

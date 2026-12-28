@@ -32,6 +32,7 @@ export function composeGameSession({
       vitals: vitalsController.getVitalsStateSnapshot(),
       enemyWave: enemyWaveController.getEnemyWaveStateSnapshot(),
       player: playerController.getPlayerStateSnapshot(),
+      wallet: walletController.getWalletStateSnapshot(),
     };
 
     return snapshot;

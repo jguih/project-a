@@ -150,6 +150,20 @@
         </div>
       </details>
     </div>
+
+    <div class="block">
+      <details open>
+        <summary><strong>Wallet</strong></summary>
+        <div class="block">
+          {#each Object.entries(snapshot.wallet) as entry}
+            <div>
+              <strong>{entry[0]}:</strong>
+              {entry[1]}
+            </div>
+          {/each}
+        </div>
+      </details>
+    </div>
   </details>
 </div>
 
