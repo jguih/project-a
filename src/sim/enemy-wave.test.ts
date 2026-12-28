@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Zone, ZoneId, ZoneRegistry } from './areas/zone-region.types';
+import { ZONES, type ZoneId } from './areas/zone';
 import type { ResolvedDamageManifest } from './common/damage-manifest.types';
 import { createEnemyWaveController } from './enemy-wave';
 import { buildEnemyGroupFromDefinition } from './enemy-wave-factory';
-import type { EnemyGroupDefinition } from './enemy-wave.types';
+import type { EnemyGroupDefinition, EnemyWaveBuilderArgs } from './enemy-wave.types';
 import type { Enemy } from './entity/enemy';
 import { loadZoneEnemies } from './orchestration/zone-enemies-loader';
 
@@ -21,29 +21,10 @@ const skeleton: Enemy = {
   attackFrequencyMs: 1200,
 };
 
-const zoneId: ZoneId = 'testZone1';
-
-const TEST_ZONE = {
-  id: zoneId,
-  name: 'TestZone',
-  regionId: 'region1',
-  enemies: [
-    { amount: 20, enemy: zombie },
-    [
-      { amount: 10, enemy: zombie },
-      { amount: 5, enemy: skeleton },
-    ],
-    [
-      { amount: 15, enemy: zombie },
-      { amount: 10, enemy: skeleton },
-    ],
-  ],
-} as const satisfies Zone;
-
-const zoneRegistry: ZoneRegistry = {
-  getZone() {
-    return TEST_ZONE;
-  },
+const zoneId: ZoneId = 'zone1';
+const enemyWaveBuilderArgs: EnemyWaveBuilderArgs = {
+  zoneId,
+  zoneName: ZONES[zoneId].name,
 };
 
 function enemyGroupDefinitionBuilder() {
@@ -107,7 +88,7 @@ describe('EnemyWaveController - Controller Instanciation', () => {
 
     // Act
     controllerA
-      .buildEnemyWave('wv1')
+      .buildEnemyWave('wv1', enemyWaveBuilderArgs)
       .group(groupBuilder.build({ amount: 5, enemy: zombie }))
       .enqueue();
 
@@ -123,14 +104,13 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     const enemyWaveController = createEnemyWaveController();
 
     // Act
-    loadZoneEnemies('testZone1', {
+    loadZoneEnemies(zoneId, {
       enemyWaveController: enemyWaveController,
-      zoneRegistry,
     });
     const snapshot = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
-    expect(snapshot.nextWaves).toHaveLength(TEST_ZONE.enemies.length);
+    expect(snapshot.nextWaves).toHaveLength(ZONES[zoneId].enemies.length);
   });
 
   it('preserves FIFO order across multiple waves', () => {
@@ -144,9 +124,18 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     const wave3Group = groupBuilder.build({ amount: 1, enemy: zombie });
 
     // Act
-    enemyWaveController.buildEnemyWave(wave1Id).group(wave1Group).enqueue();
-    enemyWaveController.buildEnemyWave(wave2Id).group(wave2Group).enqueue();
-    enemyWaveController.buildEnemyWave(wave3Id).group(wave3Group).enqueue();
+    enemyWaveController
+      .buildEnemyWave(wave1Id, enemyWaveBuilderArgs)
+      .group(wave1Group)
+      .enqueue();
+    enemyWaveController
+      .buildEnemyWave(wave2Id, enemyWaveBuilderArgs)
+      .group(wave2Group)
+      .enqueue();
+    enemyWaveController
+      .buildEnemyWave(wave3Id, enemyWaveBuilderArgs)
+      .group(wave3Group)
+      .enqueue();
     const { nextWaves: waveList } = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
@@ -171,8 +160,8 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     const g2 = groupBuilder.build({ amount: 6, enemy: skeleton });
 
     // Act
-    enemyWaveController.buildEnemyWave(g2Id).group(g2).enqueue();
-    enemyWaveController.buildEnemyWave(g1Id).group(g1).enqueue();
+    enemyWaveController.buildEnemyWave(g2Id, enemyWaveBuilderArgs).group(g2).enqueue();
+    enemyWaveController.buildEnemyWave(g1Id, enemyWaveBuilderArgs).group(g1).enqueue();
     const { nextWaves: waveList } = enemyWaveController.getEnemyWaveStateSnapshot();
 
     // Assert
@@ -189,7 +178,11 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     const g2 = groupBuilder.build({ amount: 5, enemy: skeleton });
 
     // Act
-    controller.buildEnemyWave('wave-1').group(g1).group(g2).enqueue();
+    controller
+      .buildEnemyWave('wave-1', enemyWaveBuilderArgs)
+      .group(g1)
+      .group(g2)
+      .enqueue();
     const [wave] = controller.getEnemyWaveStateSnapshot().nextWaves;
 
     // Assert
@@ -213,7 +206,9 @@ describe('EnemyWaveController - Enemy Wave Building', () => {
     const controller = createEnemyWaveController();
     const firstGroup = groupBuilder.build({ amount: 1, enemy: zombie });
     const secondGroup = groupBuilder.build({ amount: 5, enemy: skeleton });
-    const builder = controller.buildEnemyWave('wave-1').group(firstGroup);
+    const builder = controller
+      .buildEnemyWave('wave-1', enemyWaveBuilderArgs)
+      .group(firstGroup);
 
     // Act
     builder.enqueue();
@@ -254,7 +249,7 @@ describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
     const enemyWaveController = createEnemyWaveController();
     const firstWaveId = groupBuilder.waveId;
     enemyWaveController
-      .buildEnemyWave(firstWaveId)
+      .buildEnemyWave(firstWaveId, enemyWaveBuilderArgs)
       .group(groupBuilder.build({ amount: 2, enemy: zombie }))
       .enqueue();
 
@@ -262,7 +257,7 @@ describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
     const firstSnapshot = enemyWaveController.getEnemyWaveStateSnapshot();
     const secondWaveId = groupBuilder.nextWave().waveId;
     enemyWaveController
-      .buildEnemyWave(secondWaveId)
+      .buildEnemyWave(secondWaveId, enemyWaveBuilderArgs)
       .group(groupBuilder.build({ amount: 3, enemy: skeleton }))
       .enqueue();
     const secondSnapshot = enemyWaveController.getEnemyWaveStateSnapshot();
@@ -279,7 +274,7 @@ describe('EnemyWaveController - getEnemyWaveStateSnapshot', () => {
     // Arrange
     const controller = createEnemyWaveController();
     controller
-      .buildEnemyWave('wv1')
+      .buildEnemyWave('wv1', enemyWaveBuilderArgs)
       .group(groupBuilder.build({ amount: 2, enemy: zombie }))
       .enqueue();
     controller.step(0);
@@ -318,13 +313,13 @@ describe('EnemyWaveController - getRemainingEnemiesCount', () => {
     const controller = createEnemyWaveController();
     const firstWaveId = groupBuilder.waveId;
     controller
-      .buildEnemyWave(firstWaveId)
+      .buildEnemyWave(firstWaveId, enemyWaveBuilderArgs)
       .group(groupBuilder.build({ amount: 2, enemy: zombie }))
       .group(groupBuilder.build({ amount: 1, enemy: skeleton }))
       .enqueue();
     const secondWaveId = groupBuilder.nextWave().waveId;
     controller
-      .buildEnemyWave(secondWaveId)
+      .buildEnemyWave(secondWaveId, enemyWaveBuilderArgs)
       .group(groupBuilder.build({ amount: 4, enemy: zombie }))
       .enqueue();
 
