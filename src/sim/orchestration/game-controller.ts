@@ -1,4 +1,3 @@
-import { zoneRegistry } from '../areas/zone';
 import type { GameController, GameControllerParams } from './game-controller.types';
 import { loadEnemiesForAllZones } from './zone-enemies-loader';
 
@@ -9,7 +8,7 @@ export function createGameController({
 }: GameControllerParams): GameController {
   return {
     startSimulation() {
-      loadEnemiesForAllZones({ enemyWaveController, zoneRegistry });
+      loadEnemiesForAllZones({ enemyWaveController });
       gameLoopController.start();
     },
     stopSimulation() {
