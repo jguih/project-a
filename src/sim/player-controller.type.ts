@@ -1,11 +1,19 @@
-import type { PlayerStateCombatEffect } from './common/combat-effects.types';
-import type { PlayerCombatEvent } from './common/combat-event.types';
 import type {
   PlayerActionPayload,
   PlayerInputEvent,
 } from './common/player-input.types';
 import type { ResourcePool, ResourcePoolSnapshot } from './common/resource-pool';
 import type { Queue } from './data-structure/queue.types';
+
+// #region Combat Event and Effect
+
+export type PlayerCombatEvent = Readonly<{ kind: 'shield-recovered' }>;
+
+export type PlayerStateCombatEffect =
+  | Readonly<{ kind: 'drain-reflect-charge'; amount: number }>
+  | Readonly<{ kind: 'break-shield' }>;
+
+// #endregion
 
 export type PlayerInputQueue = Readonly<Queue<PlayerInputEvent>>;
 

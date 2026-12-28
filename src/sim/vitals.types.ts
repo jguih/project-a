@@ -1,6 +1,5 @@
-import type { VitalsCombatEffect } from './common/combat-effects.types';
-import type { VitalsCombatEvent } from './common/combat-event.types';
 import type {
+  DamageActor,
   ResolvedDamageManifest,
   ResolvedDamageManifestId,
 } from './common/damage-manifest.types';
@@ -17,6 +16,30 @@ export type VitalsDamageEvent = Readonly<{
   target: VitalsDamageEventTarget;
   resolvedAmount: number;
 }>;
+
+// #endregion
+
+// #region Combat Event and Effect
+
+export type VitalsCombatEvent =
+  | Readonly<{
+      kind: 'player-damaged';
+      /** Ties back to the unique ResolvedDamageManifest */
+      manifestId: string;
+      /** Which enemy group landed the hit, or null for non-group damage */
+      attacker: Readonly<DamageActor> | null;
+      /** `Absolute` amount subtracted from shield */
+      shieldDt: number;
+      /** `Absolute` amount subtracted from hp */
+      hpDt: number;
+    }>
+  | Readonly<{
+      kind: 'player-defeated';
+      manifestId: string;
+      attacker: Readonly<DamageActor> | null;
+    }>;
+
+export type VitalsCombatEffect = Readonly<{ kind: 'reset' }>;
 
 // #endregion
 

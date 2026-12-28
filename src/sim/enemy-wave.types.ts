@@ -1,12 +1,36 @@
 import type { ZoneId } from './areas/zone-region.types';
-import type { EnemyWaveCombatEffect } from './common/combat-effects.types';
-import type { EnemyWaveCombatEvent } from './common/combat-event.types';
 import type {
   DamageManifest,
   ResolvedDamageManifest,
 } from './common/damage-manifest.types'; // Note: verify 'damange' spelling if your file is 'damage-manifest.types'
 import type { ResourcePool, ResourcePoolSnapshot } from './common/resource-pool';
 import type { Enemy } from './entity/enemy';
+
+// #region Combat Event and Effect
+
+export type EnemyWaveCombatEvent =
+  | Readonly<{
+      kind: 'enemy-group-damaged';
+      manifestId: string;
+      waveId: string;
+      groupId: string;
+      hpDelta: number;
+      overkill: number;
+      unitsKilled: number;
+    }>
+  | Readonly<{
+      kind: 'group-defeated';
+      waveId: string;
+      groupId: string;
+    }>;
+
+export type EnemyWaveCombatEffect =
+  | Readonly<{ kind: 'pause' }>
+  | Readonly<{ kind: 'resume' }>
+  | Readonly<{ kind: 'thorns'; resolvedManifest: ResolvedDamageManifest }>
+  | Readonly<{ kind: 'retreat-waves'; count: number }>;
+
+// #endregion
 
 // #region Enemy and Group Models
 

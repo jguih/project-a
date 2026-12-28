@@ -1,8 +1,8 @@
-import type { EffectsBuckets } from '../../common/combat-effects.types';
-import type { CombatEvent } from '../../common/combat-event.types';
 import type { DamageManifest } from '../../common/damage-manifest.types';
 import type { PlayerStateSnapshot } from '../../player-controller.type';
 import type {
+  CombatEvent,
+  EffectsBuckets,
   ManifestsResolverResult,
   ResolveCombatEventsContext,
   ResolveDamageManifestsContext,

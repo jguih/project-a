@@ -1,5 +1,14 @@
 import type { ResolvedDamageManifest } from '../../common/damage-manifest.types';
-import type { PlayerStateSnapshot } from '../../player-controller.type';
+import type {
+  EnemyWaveCombatEffect,
+  EnemyWaveCombatEvent,
+} from '../../enemy-wave.types';
+import type {
+  PlayerCombatEvent,
+  PlayerStateCombatEffect,
+  PlayerStateSnapshot,
+} from '../../player-controller.type';
+import type { VitalsCombatEffect, VitalsCombatEvent } from '../../vitals.types';
 
 export type ResolvedManifestsBuckets = Readonly<{
   toVitals: ResolvedDamageManifest[];
@@ -13,3 +22,16 @@ export type ResolveCombatEventsContext = Readonly<{
 }>;
 
 export type ResolveDamageManifestsContext = ResolveCombatEventsContext;
+
+export type EffectsBuckets = Readonly<{
+  toEnemyWave: EnemyWaveCombatEffect[];
+  toVitals: VitalsCombatEffect[];
+  toPlayerState: PlayerStateCombatEffect[];
+}>;
+
+/**
+ * The result of a processed {@link ResolvedDamageManifest}. Contains what changed afer the manifest was applied.
+ *
+ * @example For example, a combat event will be created whenever the player takes damage and it can be used to process 'on-damage' effects.
+ */
+export type CombatEvent = VitalsCombatEvent | EnemyWaveCombatEvent | PlayerCombatEvent;

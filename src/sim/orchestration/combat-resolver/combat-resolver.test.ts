@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { VitalsCombatEvent } from '../../common/combat-event.types';
 import type { DamageManifest } from '../../common/damage-manifest.types';
 import type { PlayerStateSnapshot } from '../../player-controller.type';
+import type { VitalsCombatEvent } from '../../vitals.types';
 import { resolveCombatEvents, resolveDamageManifests } from './combat-resolver';
 import type { ResolveCombatEventsContext } from './combat-resolver.types';
 

@@ -1,5 +1,5 @@
-import type { VitalsCombatEvent } from '../../common/combat-event.types';
 import type { PlayerStateSnapshot } from '../../player-controller.type';
+import type { VitalsCombatEvent } from '../../vitals.types';
 
 const THORNS_TUNING = {
   /** Base thorns even when reflect charge is empty (0.2 = 20%) */
