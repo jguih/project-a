@@ -1,11 +1,14 @@
+import type { EnemyGroupDefinition } from '../enemy-wave.types';
 import { ENEMY } from '../entity/enemy';
-import type { Zone, ZoneId, ZoneRegistry } from './zone-region.types';
 
-export const ZONES = [
-  {
-    id: 'zone1',
+type ZoneMeta = {
+  name: string;
+  enemies: Array<EnemyGroupDefinition | Array<EnemyGroupDefinition>>;
+};
+
+export const ZONES = {
+  zone1: {
     name: 'Zone 1',
-    regionId: 'region1',
     enemies: [
       [{ amount: 2, enemy: ENEMY.ZMB }],
       [{ amount: 3, enemy: ENEMY.ZMB }],
@@ -20,10 +23,8 @@ export const ZONES = [
       ],
     ],
   },
-  {
-    id: 'zone2',
+  zone2: {
     name: 'Zone 2',
-    regionId: 'region1',
     enemies: [
       [
         { amount: 4, enemy: ENEMY.ZMB },
@@ -48,19 +49,6 @@ export const ZONES = [
       ],
     ],
   },
-] as const satisfies Array<Zone>;
+} as const satisfies Record<string, ZoneMeta>;
 
-const ZONES_MAP: Map<string, Zone> = new Map(ZONES.map((zone) => [zone.id, zone]));
-
-export const zoneRegistry: ZoneRegistry = {
-  getZone(zoneId) {
-    return ZONES_MAP.get(zoneId) ?? null;
-  },
-};
-
-export class ZoneNotFoundError extends Error {
-  constructor(zoneId: ZoneId, ctx?: object) {
-    super(`Zone ${zoneId} not found. ${ctx ? JSON.stringify(ctx) : ''}`);
-    this.name = 'ZoneNotFoundError';
-  }
-}
+export type ZoneId = keyof typeof ZONES;

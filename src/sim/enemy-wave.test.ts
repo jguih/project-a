@@ -25,6 +25,7 @@ const zoneId: ZoneId = 'testZone1';
 
 const TEST_ZONE = {
   id: zoneId,
+  name: 'TestZone',
   regionId: 'region1',
   enemies: [
     { amount: 20, enemy: zombie },

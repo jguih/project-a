@@ -1,5 +1,3 @@
-import type { VitalsCombatEffect } from './common/combat-effects.types';
-import type { VitalsCombatEvent } from './common/combat-event.types';
 import type {
   ResolvedDamageManifest,
   ResolvedDamageManifestId,
@@ -9,6 +7,8 @@ import { buildQueue } from './data-structure/queue';
 import {
   type CreateVitalsControllerParams,
   type InitVitalsState,
+  type VitalsCombatEffect,
+  type VitalsCombatEvent,
   type VitalsController,
   type VitalsDamageEventTarget,
   type VitalsState,

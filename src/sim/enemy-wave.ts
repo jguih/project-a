@@ -1,6 +1,3 @@
-import type { ZoneId } from './areas/zone-region.types';
-import type { EnemyWaveCombatEffect } from './common/combat-effects.types';
-import type { EnemyWaveCombatEvent } from './common/combat-event.types';
 import type {
   DamageManifest,
   ResolvedDamageManifest,
@@ -12,6 +9,9 @@ import type {
   EnemyGroupSnapshot,
   EnemyWave,
   EnemyWaveBuilder,
+  EnemyWaveBuilderArgs,
+  EnemyWaveCombatEffect,
+  EnemyWaveCombatEvent,
   EnemyWaveController,
   EnemyWaveId,
   EnemyWaveState,
@@ -53,17 +53,14 @@ function createEnemyWaveState(): EnemyWaveState {
 
 function buildEnemyWave(
   waveId: EnemyWaveId,
-  zone: {
-    id: ZoneId;
-    name: string;
-  },
+  { zoneId, zoneName }: EnemyWaveBuilderArgs,
   state: EnemyWaveState,
 ): EnemyWaveBuilder {
   let wave: EnemyWave | null = {
     groups: [],
     id: waveId,
-    zoneId: zone.id,
-    zoneName: zone.name,
+    zoneId,
+    zoneName,
   };
 
   const builder: EnemyWaveBuilder = {

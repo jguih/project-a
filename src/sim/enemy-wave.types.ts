@@ -1,4 +1,4 @@
-import type { ZoneId } from './areas/zone-region.types';
+import type { ZoneId } from './areas/zone';
 import type {
   DamageManifest,
   ResolvedDamageManifest,
@@ -174,6 +174,8 @@ export type EnemyWaveBuilder = {
   enqueue: () => void;
 };
 
+export type EnemyWaveBuilderArgs = { zoneId: ZoneId; zoneName: string };
+
 // #endregion
 
 // #region Combat Step and Controller
@@ -195,10 +197,7 @@ export interface EnemyWaveController {
    *
    * @param waveId - Identifier to assign to the wave being built.
    */
-  buildEnemyWave: (
-    waveId: EnemyWaveId,
-    zone: { id: ZoneId; name: string },
-  ) => EnemyWaveBuilder;
+  buildEnemyWave: (waveId: EnemyWaveId, args: EnemyWaveBuilderArgs) => EnemyWaveBuilder;
   /**
    * Returns an immutable {@link EnemyWaveStateSnapshot} for rendering, telemetry, or assertions.
    */

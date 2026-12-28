@@ -1,11 +1,11 @@
-import type { PlayerStateCombatEffect } from './common/combat-effects.types';
-import type { PlayerCombatEvent } from './common/combat-event.types';
 import type { PlayerActionPayload } from './common/player-input.types';
 import { createResourcePool } from './common/resource-pool';
 import { buildQueue } from './data-structure/queue';
 import type {
+  PlayerCombatEvent,
   PlayerController,
   PlayerState,
+  PlayerStateCombatEffect,
   PlayerStateSnapshot,
 } from './player-controller.type';
 
