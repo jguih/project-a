@@ -1,3 +1,7 @@
-export type UnlockCondition = {
-  type: 'none';
-};
+import type { ZoneId } from '../areas/zone';
+
+export type UnlockCondition =
+  | {
+      kind: 'none';
+    }
+  | { kind: 'zone-reached'; zoneId: ZoneId };
