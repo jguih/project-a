@@ -3,13 +3,14 @@ import type { GameLoopControllerParams } from '../loop.types';
 import type { PlayerStateSnapshot } from '../player-controller.type';
 import type { VitalsStateSnapshot } from '../vitals.types';
 import type { WalletStateSnapshot } from '../wallet.types';
-import type { GameController } from './game-controller.types';
+import type { GameController, UpgradeShopSnapshot } from './game-controller.types';
 
 export type GameStateSnapshot = Readonly<{
   vitals: VitalsStateSnapshot;
   enemyWave: EnemyWaveStateSnapshot;
   player: PlayerStateSnapshot;
   wallet: WalletStateSnapshot;
+  upgradeShop: UpgradeShopSnapshot;
 }>;
 
 export type GameStateSnapshotChangeListener = (snapshot: GameStateSnapshot) => void;

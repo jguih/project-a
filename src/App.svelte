@@ -69,7 +69,7 @@
         <section class="vitals">
           <fieldset>
             <legend>Stats</legend>
-            <p class="text-truncate">[$S] x{gameState.wallet.shards}</p>
+            <p class="text-truncate">[$S] {gameState.wallet.shards}</p>
             <p class="text-truncate">
               [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
               {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}

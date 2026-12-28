@@ -1,6 +1,7 @@
 import { createEnemyWaveController } from '../enemy-wave';
 import { createGameLoopController } from '../loop';
 import { createPlayerController } from '../player-controller';
+import { createUpgradeController } from '../upgrade';
 import { createVitalsController } from '../vitals';
 import { createWalletController } from '../wallet';
 import {
@@ -26,6 +27,7 @@ export function composeGameSession({
   const enemyWaveController = createEnemyWaveController();
   const playerController = createPlayerController();
   const walletController = createWalletController();
+  const upgradeController = createUpgradeController();
 
   const buildGameSnapshot = (): GameStateSnapshot => {
     const snapshot: GameStateSnapshot = {
@@ -33,6 +35,7 @@ export function composeGameSession({
       enemyWave: enemyWaveController.getEnemyWaveStateSnapshot(),
       player: playerController.getPlayerStateSnapshot(),
       wallet: walletController.getWalletStateSnapshot(),
+      upgradeShop: gameController.getUpgradeShotSnapshot(),
     };
 
     return snapshot;
@@ -96,6 +99,8 @@ export function composeGameSession({
     gameLoopController,
     playerController,
     enemyWaveController,
+    upgradeController,
+    walletController,
     notifyGameStateChange() {
       publish(buildGameSnapshot());
     },
