@@ -25,12 +25,7 @@
   fieldset {
     padding: var(--spacing-sm);
     margin: 0 var(--spacing-md);
-
-    border: var(--border-width) solid var(--on-bg-border);
-
-    legend {
-      background-color: var(--on-bg-border);
-    }
+    border: 4px double var(--on-bg-border);
   }
 
   .full-width {

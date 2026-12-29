@@ -1,7 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { cubicOut } from 'svelte/easing';
-  import { slide } from 'svelte/transition';
   import AsciiBar from './lib/components/AsciiBar.svelte';
   import Card from './lib/components/Card.svelte';
   import EnemyWave from './lib/components/EnemyWave.svelte';
@@ -65,7 +63,7 @@
       <div class="game-grid-item">
         <Card fullHeight>
           {#snippet label()}
-            <span>Shield</span>
+            <span>[ SHIELD ]</span>
           {/snippet}
           <div class="shield-section">
             <div>
@@ -107,37 +105,8 @@
       </div>
 
       <div class="game-grid-item">
-        <div class="enemy-wave-section">
-          <span>[{gameState.enemyWave.currentWave?.zoneName}]</span>
-          <EnemyWave snapshot={gameState.enemyWave} />
-        </div>
+        <EnemyWave snapshot={gameState.enemyWave} />
       </div>
-
-      <section class="game-grid-item">
-        <ol class="upgrades-list">
-          {#each gameState.upgradeShop as upgrade (upgrade.id)}
-            <li
-              in:slide={{ duration: 250, easing: cubicOut }}
-              out:slide={{ duration: 200, easing: cubicOut }}
-            >
-              <button
-                disabled={upgrade.status !== 'affordable'}
-                onclick={() => gameController.buyUpgrade(upgrade.id)}
-                class="upgrade-item-btn"
-              >
-                [{upgrade.accronym}] {upgrade.id} T({upgrade.boughtTier}/{upgrade.maxTier})
-                <span>
-                  {#if upgrade.status === 'maxed'}
-                    maxed
-                  {:else}
-                    {upgrade.price.amount} $S
-                  {/if}
-                </span>
-              </button>
-            </li>
-          {/each}
-        </ol>
-      </section>
     </div>
   </main>
 </div>
@@ -171,7 +140,7 @@
 
   .game-grid-container {
     display: grid;
-    grid-template-columns: clamp(250px, 25vw, 290px) 1fr clamp(250px, 25vw, 290px);
+    grid-template-columns: clamp(250px, 25vw, 290px) 1fr;
     height: 100%;
 
     > .game-grid-item {
@@ -196,12 +165,6 @@
 
   .shield-charge {
     text-align: center;
-  }
-
-  .enemy-wave-section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-md);
   }
 
   .upgrades-list {

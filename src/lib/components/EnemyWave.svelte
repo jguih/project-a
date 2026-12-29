@@ -1,6 +1,6 @@
 <script lang="ts">
   import { cubicOut } from 'svelte/easing';
-  import { slide } from 'svelte/transition';
+  import { fade, fly } from 'svelte/transition';
   import type {
     EnemyWaveSnapshot,
     EnemyWaveStateSnapshot,
@@ -35,13 +35,12 @@
 {#snippet notCurrent(wave: EnemyWaveSnapshot)}
   <ol
     class="non-current-wave-list"
-    in:slide={{ duration: 250, easing: cubicOut }}
-    out:slide={{ duration: 200, easing: cubicOut }}
+    in:fade={{ duration: 250, easing: cubicOut }}
+    out:fade={{ duration: 200, easing: cubicOut }}
   >
     {#each wave.groups as group (group.id)}
       <li>
-        [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
-          .value}/{group.state.hp.maxValue}HP
+        [{group.state.activeAmount}x {group.enemy.accronym}]
       </li>
     {/each}
   </ol>
@@ -53,13 +52,16 @@
 
 <Card>
   {#snippet label()}
-    <span>[ CURRENT WAVE ({snapshot.currentWaveIndex + 1}) ]</span>
+    <span>
+      [ CURRENT WAVE ({snapshot.currentWaveIndex + 1}, {snapshot.currentWave?.zoneName})
+      ]
+    </span>
   {/snippet}
   <div>
     {#if waves.current}
       <ol
-        in:slide={{ duration: 250, easing: cubicOut }}
-        out:slide={{ duration: 200, easing: cubicOut }}
+        in:fly={{ duration: 250, easing: cubicOut, y: 50 }}
+        out:fly={{ duration: 250, easing: cubicOut, y: -50 }}
       >
         {#each waves.current.groups as group (group.id)}
           <li>
