@@ -9,24 +9,8 @@
 @layer base;
 
 @layer base {
-  button {
-    appearance: none;
-    background: transparent;
-    border: none;
-    color: inherit;
-    font: inherit;
-    line-height: inherit;
-    cursor: pointer;
-  }
-
-  button:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-  }
-
   pre,
   p,
-  button,
   html,
   body,
   fieldset {

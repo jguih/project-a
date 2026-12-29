@@ -41,15 +41,6 @@ export function composeGameSession({
     return snapshot;
   };
 
-  let latestSnapshot: GameStateSnapshot = buildGameSnapshot();
-
-  const publish = (next: GameStateSnapshot) => {
-    latestSnapshot = next;
-    for (const listener of listeners) {
-      listener(latestSnapshot);
-    }
-  };
-
   const gameLoopController = createGameLoopController({
     requestFrame,
     cancelFrame,
@@ -105,6 +96,15 @@ export function composeGameSession({
       publish(buildGameSnapshot());
     },
   });
+
+  let latestSnapshot: GameStateSnapshot = buildGameSnapshot();
+
+  const publish = (next: GameStateSnapshot) => {
+    latestSnapshot = next;
+    for (const listener of listeners) {
+      listener(latestSnapshot);
+    }
+  };
 
   return {
     gameController,

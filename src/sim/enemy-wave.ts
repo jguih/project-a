@@ -48,6 +48,7 @@ function createEnemyWaveState(): EnemyWaveState {
     currentWave: null,
     currentWaveIndex: -1,
     paused: false,
+    maxReachedZone: 'zone1',
   };
 }
 
@@ -96,6 +97,7 @@ function getEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnapsho
   const nextWaveStartIndex = Math.max(state.currentWaveIndex + 1, 0);
 
   return {
+    maxReachedZone: state.maxReachedZone,
     currentWave: state.currentWave
       ? {
           id: state.currentWave.id,
@@ -164,6 +166,7 @@ function step(dtMs: number, state: EnemyWaveState): EnemyWaveStepResult {
     if (nextWave) {
       state.currentWave = cloneWave(nextWave);
       state.currentWaveIndex = nextWaveIndex;
+      state.maxReachedZone = nextWave.zoneId;
     }
   }
 
@@ -293,5 +296,6 @@ export function createEnemyWaveController(): EnemyWaveController {
     applyIncomingDamageToCurrentWave: (manifests) =>
       applyIncomingDamageToCurrentWave(manifests, state),
     applyEffects: (effects) => applyEffects(effects, state),
+    getMaxZoneReached: () => state.maxReachedZone,
   };
 }

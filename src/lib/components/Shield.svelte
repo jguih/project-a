@@ -28,6 +28,14 @@
 
 <style>
   .shield-btn {
+    appearance: none;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    cursor: pointer;
+
     width: fit-content;
 
     &:hover {

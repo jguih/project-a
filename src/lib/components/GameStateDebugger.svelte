@@ -104,7 +104,10 @@
       </details>
 
       <details open>
-        <summary><strong>Enemy Wave</strong></summary>
+        <summary>
+          <strong>Enemy Wave</strong>
+          <span class="muted">(Max: {snapshot.enemyWave.maxReachedZone})</span>
+        </summary>
         <div class="block">
           <details open>
             <summary>
@@ -160,6 +163,45 @@
               <strong>{entry[0]}:</strong>
               {entry[1]}
             </div>
+          {/each}
+        </div>
+      </details>
+
+      <details open>
+        <summary>
+          <strong>Upgrade Shop</strong>
+          <span class="muted">({snapshot.upgradeShop.length})</span>
+        </summary>
+        <div class="block">
+          {#each snapshot.upgradeShop as item (item.id)}
+            <details open>
+              <summary>
+                {item.id} ({item.boughtTier}/{item.maxTier})
+                <span class="tag">{item.status}</span>
+              </summary>
+              <div class="block">
+                <div><strong>id:</strong> {item.id}</div>
+                <div><strong>stat:</strong> {item.stat}</div>
+                <div><strong>status:</strong> {item.status}</div>
+                <div>
+                  <strong>tier:</strong>
+                  {item.boughtTier} / {item.maxTier}
+                </div>
+                {#if item.status !== 'maxed'}
+                  <div>
+                    <strong>price:</strong>
+                    {item.price.amount}
+                    {item.price.currencyId}
+                  </div>
+                  <div>
+                    <strong>effect:</strong>
+                    flat: {item.effect.flat ?? '-'} | mult: {item.effect.mult ?? '-'}
+                  </div>
+                {/if}
+              </div>
+            </details>
+          {:else}
+            <div class="muted">Empty</div>
           {/each}
         </div>
       </details>

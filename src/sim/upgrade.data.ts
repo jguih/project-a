@@ -42,7 +42,12 @@ export const UPGRADES = {
   },
   thorns: {
     stat: 'thorns',
-    tiers: [{ price: { currencyId: 'shards', amount: 25 }, mult: 1.15 }],
+    tiers: [
+      { price: { currencyId: 'shards', amount: 25 }, mult: 1.15 },
+      { price: { currencyId: 'shards', amount: 150 }, mult: 1.25 },
+      { price: { currencyId: 'shards', amount: 500 }, mult: 1.5 },
+      { price: { currencyId: 'shards', amount: 800 }, mult: 2 },
+    ],
   },
 } as const satisfies Record<string, UpgradeDefinition>;
 
@@ -50,7 +55,8 @@ export type UpgradeId = keyof typeof UPGRADES;
 
 export const UPGRADE_UNLOCK_CONDITIONS = {
   hardenedShield: {
-    kind: 'none',
+    kind: 'zone-reached',
+    zoneId: 'zone2',
   },
   thorns: {
     kind: 'none',

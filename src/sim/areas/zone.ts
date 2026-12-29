@@ -1,13 +1,15 @@
 import type { EnemyGroupDefinition } from '../enemy-wave.types';
 import { ENEMY } from '../entity/enemy';
 
-type ZoneMeta = {
+type ZoneDefinition = {
+  order: number;
   name: string;
   enemies: Array<EnemyGroupDefinition | Array<EnemyGroupDefinition>>;
 };
 
 export const ZONES = {
   zone1: {
+    order: 0,
     name: 'Zone 1',
     enemies: [
       [{ amount: 2, enemy: ENEMY.ZMB }],
@@ -24,6 +26,7 @@ export const ZONES = {
     ],
   },
   zone2: {
+    order: 1,
     name: 'Zone 2',
     enemies: [
       [
@@ -49,6 +52,6 @@ export const ZONES = {
       ],
     ],
   },
-} as const satisfies Record<string, ZoneMeta>;
+} as const satisfies Record<string, ZoneDefinition>;
 
 export type ZoneId = keyof typeof ZONES;

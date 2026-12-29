@@ -28,6 +28,10 @@ export type UpgradeShopSnapshot = Array<
 
 export type NotifyGameStateChangeFn = () => void;
 
+export type GameControllerState = {
+  unlockedUpgrades: Set<UpgradeId>;
+};
+
 export type GameControllerParams = {
   gameLoopController: GameLoopController;
   playerController: PlayerController;
@@ -35,6 +39,10 @@ export type GameControllerParams = {
   upgradeController: UpgradeController;
   walletController: WalletController;
   notifyGameStateChange: NotifyGameStateChangeFn;
+};
+
+export type GameControllerContext = GameControllerParams & {
+  state: GameControllerState;
 };
 
 export interface GameController {

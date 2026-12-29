@@ -1,38 +1,71 @@
-import { UPGRADES, type UpgradeId, type UpgradeTier } from '../upgrade.data';
+import { ZONES } from '../areas/zone';
+import {
+  UPGRADE_UNLOCK_CONDITIONS,
+  UPGRADES,
+  type UpgradeId,
+  type UpgradeTier,
+} from '../upgrade.data';
 import type { UpgradeController } from '../upgrade.types';
 import type { WalletController } from '../wallet.types';
 import type {
   GameController,
+  GameControllerContext,
   GameControllerParams,
+  GameControllerState,
   UpgradeShopSnapshot,
 } from './game-controller.types';
 import { loadEnemiesForAllZones } from './zone-enemies-loader';
 
-function normalizeTiers(tiers: UpgradeTier[] | UpgradeTier): readonly UpgradeTier[] {
-  return Array.isArray(tiers) ? tiers : [tiers];
-}
-
 type GetUpgradeShotSnapshotArgs = {
   upgradeController: UpgradeController;
   walletController: WalletController;
-  unlocked: Set<UpgradeId>;
 };
 
-function getUpgradeShopSnapshot({
-  upgradeController,
-  walletController,
-  unlocked,
-}: GetUpgradeShotSnapshotArgs): UpgradeShopSnapshot {
+function createGameControllerState(): GameControllerState {
+  return {
+    unlockedUpgrades: new Set(),
+  };
+}
+
+function resolveUnlocks({ state, enemyWaveController }: GameControllerContext) {
+  for (const key of Object.keys(UPGRADES)) {
+    const upgradeId = key as UpgradeId;
+    const condition = UPGRADE_UNLOCK_CONDITIONS[upgradeId];
+
+    switch (condition.kind) {
+      case 'none': {
+        state.unlockedUpgrades.add(upgradeId);
+        break;
+      }
+      case 'zone-reached': {
+        const maxZoneIdReached = enemyWaveController.getMaxZoneReached();
+        const maxZoneReached = ZONES[maxZoneIdReached];
+        const conditionZone = ZONES[condition.zoneId];
+        if (conditionZone.order <= maxZoneReached.order) {
+          state.unlockedUpgrades.add(upgradeId);
+        }
+        break;
+      }
+      default: {
+        break;
+      }
+    }
+  }
+}
+
+function getUpgradeShopSnapshot(ctx: GameControllerContext): UpgradeShopSnapshot {
+  const { state, upgradeController, walletController } = ctx;
   const shop: UpgradeShopSnapshot = [];
 
   for (const id of Object.keys(UPGRADES) as UpgradeId[]) {
     const def = UPGRADES[id];
 
-    if (!unlocked.has(id)) continue;
+    if (!state.unlockedUpgrades.has(id)) continue;
 
-    const tiers = normalizeTiers(def.tiers);
+    const tiers: UpgradeTier[] = Array.isArray(def.tiers) ? def.tiers : [def.tiers];
     const boughtTier = upgradeController.getBoughtTier(id);
     const nextTier = tiers.at(boughtTier + 1) ?? null;
+    const maxTier = tiers.length - 1;
 
     if (nextTier === null) {
       shop.push({
@@ -40,7 +73,7 @@ function getUpgradeShopSnapshot({
         stat: def.stat,
         status: 'maxed',
         boughtTier,
-        maxTier: tiers.length,
+        maxTier,
       });
       continue;
     }
@@ -51,7 +84,7 @@ function getUpgradeShopSnapshot({
       stat: def.stat,
       status: affordable ? 'affordable' : 'cant-afford',
       boughtTier,
-      maxTier: tiers.length,
+      maxTier,
       price: { currencyId: nextTier.price.currencyId, amount: nextTier.price.amount },
       effect: {
         flat: nextTier.flat,
@@ -60,20 +93,29 @@ function getUpgradeShopSnapshot({
     });
   }
 
+  resolveUnlocks(ctx);
+
   return shop;
 }
 
-export function createGameController({
-  gameLoopController,
-  playerController,
-  enemyWaveController,
-  walletController,
-  upgradeController,
-}: GameControllerParams): GameController {
-  const unlockedUpgrades = new Set<UpgradeId>();
+function buyUpgrade(
+  upgradeId: UpgradeId,
+  { upgradeController }: GameControllerContext,
+) {
+  upgradeController.advanceTier(upgradeId);
+}
+
+export function createGameController(params: GameControllerParams): GameController {
+  const { gameLoopController, playerController, enemyWaveController } = params;
+  const state = createGameControllerState();
+  const ctx: GameControllerContext = {
+    state,
+    ...params,
+  };
 
   return {
     startSimulation() {
+      resolveUnlocks(ctx);
       loadEnemiesForAllZones({ enemyWaveController });
       gameLoopController.start();
     },
@@ -83,14 +125,7 @@ export function createGameController({
     dispatchPlayerAction(payload) {
       playerController.processPlayerAction(payload);
     },
-    buyUpgrade: () => {
-      throw new Error('Not Implemented');
-    },
-    getUpgradeShotSnapshot: () =>
-      getUpgradeShopSnapshot({
-        walletController,
-        upgradeController,
-        unlocked: unlockedUpgrades,
-      }),
+    buyUpgrade: (upgradeId) => buyUpgrade(upgradeId, ctx),
+    getUpgradeShotSnapshot: () => getUpgradeShopSnapshot(ctx),
   };
 }

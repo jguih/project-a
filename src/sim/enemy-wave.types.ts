@@ -137,6 +137,7 @@ export type EnemyWaveState = {
   currentWaveIndex: number;
   /** When `true`, the enemy wave simulation will be skipped */
   paused: boolean;
+  maxReachedZone: ZoneId;
 };
 
 /**
@@ -145,6 +146,7 @@ export type EnemyWaveState = {
  * Must not reflect subsequent enqueues or mutations (verified by snapshot-isolation tests).
  */
 export type EnemyWaveStateSnapshot = Readonly<{
+  maxReachedZone: ZoneId;
   nextWaves: EnemyWaveListSnapshot;
   currentWave: EnemyWaveSnapshot | null;
 }>;
@@ -221,6 +223,7 @@ export interface EnemyWaveController {
     manifests: ResolvedDamageManifest[],
   ) => EnemyWaveCombatEvent[];
   applyEffects: (effects: EnemyWaveCombatEffect[]) => void;
+  getMaxZoneReached: () => ZoneId;
 }
 
 // #endregion

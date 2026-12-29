@@ -1,11 +1,13 @@
-import type { UpgradeId, UpgradeStat, UpgradeTier } from './upgrade.data';
+import type { UpgradeId, UpgradeTier } from './upgrade.data';
+
+type TierIndex = number;
 
 export type UpgradeState = {
-  bought: Record<UpgradeId, { stat: UpgradeStat; tier: UpgradeTier }>;
+  bought: Record<UpgradeId, TierIndex>;
 };
 
 export type UpgradeController = {
-  commitTier: (upgradeId: UpgradeId) => UpgradeTier;
+  advanceTier: (upgradeId: UpgradeId) => UpgradeTier;
   getNextTier: (upgradeId: UpgradeId) => UpgradeTier;
   getBoughtTier: (upgradeId: UpgradeId) => number;
 };

@@ -130,7 +130,20 @@
           </fieldset>
         </section>
       </div>
-      <section class="upgrades">Upgrades!</section>
+      <section class="upgrades">
+        <ol>
+          {#each gameState.upgradeShop as upgrade (upgrade.id)}
+            <li>
+              <button
+                disabled={upgrade.status !== 'affordable'}
+                onclick={() => gameController.buyUpgrade(upgrade.id)}
+              >
+                [{upgrade.id}] [{upgrade.boughtTier}/{upgrade.maxTier}]
+              </button>
+            </li>
+          {/each}
+        </ol>
+      </section>
     </div>
   </main>
 </div>
