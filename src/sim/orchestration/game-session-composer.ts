@@ -52,6 +52,7 @@ export function composeGameSession({
       // 2. Resolve damage manifests
       const primary = resolveDamageManifests(manifests, {
         playerState: playerController.getPlayerStateSnapshot(),
+        getUpgradeStatModifier: (stat) => upgradeController.getModifiers(stat),
       });
 
       // 3. Apply primary damage instances
@@ -65,6 +66,7 @@ export function composeGameSession({
         [...playerEvents, ...vitalsEvents, ...enemyWaveEvents],
         {
           playerState: playerController.getPlayerStateSnapshot(),
+          getUpgradeStatModifier: (stat) => upgradeController.getModifiers(stat),
         },
       );
 

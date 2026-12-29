@@ -1,5 +1,14 @@
-import { UPGRADES, type UpgradeId, type UpgradeTier } from './upgrade.data';
-import type { UpgradeController, UpgradeState } from './upgrade.types';
+import {
+  UPGRADES,
+  type UpgradeId,
+  type UpgradeStat,
+  type UpgradeTier,
+} from './upgrade.data';
+import type {
+  TotalUpgradeStatModifiers,
+  UpgradeController,
+  UpgradeState,
+} from './upgrade.types';
 
 function createUpgradeControllerState(): UpgradeState {
   const bought = {} as UpgradeState['bought'];
@@ -13,17 +22,47 @@ function createUpgradeControllerState(): UpgradeState {
   };
 }
 
+function normalizeTiers(tiers: UpgradeTier | UpgradeTier[]): UpgradeTier[] {
+  return Array.isArray(tiers) ? tiers : [tiers];
+}
+
 function getBoughtTier(upgradeId: UpgradeId, state: UpgradeState): number {
   return state.bought[upgradeId];
 }
 
 function advanceTier(upgradeId: UpgradeId, state: UpgradeState): UpgradeTier {
-  const maxTierIndex = UPGRADES[upgradeId].tiers.length - 1;
+  const upgradeTiers = normalizeTiers(UPGRADES[upgradeId].tiers);
+  const maxTierIndex = upgradeTiers.length - 1;
   const tentativeNextTierIndex = state.bought[upgradeId] + 1;
   const nextTierIndex = Math.min(maxTierIndex, tentativeNextTierIndex);
 
   state.bought[upgradeId] = nextTierIndex;
-  return UPGRADES[upgradeId].tiers[nextTierIndex];
+  return upgradeTiers[nextTierIndex];
+}
+
+function getModifiers(
+  stat: UpgradeStat,
+  state: UpgradeState,
+): TotalUpgradeStatModifiers {
+  let flat: number = 0;
+  let mult: number = 1;
+
+  for (const [_key, upgrade] of Object.entries(UPGRADES)) {
+    const upgradeId = _key as UpgradeId;
+
+    if (upgrade.stat !== stat) continue;
+
+    const boughtTierIndex = getBoughtTier(upgradeId, state);
+    if (boughtTierIndex < 0) continue;
+
+    const upgradeTiers = normalizeTiers(UPGRADES[upgradeId].tiers);
+    const boughtTier = upgradeTiers[boughtTierIndex];
+
+    flat += boughtTier.flat ?? 0;
+    mult *= boughtTier.mult ?? 1;
+  }
+
+  return { flat, mult };
 }
 
 export function createUpgradeController(): UpgradeController {
@@ -35,5 +74,6 @@ export function createUpgradeController(): UpgradeController {
       throw new Error('Not Implemented');
     },
     getBoughtTier: (upgradeId) => getBoughtTier(upgradeId, state),
+    getModifiers: (stat) => getModifiers(stat, state),
   };
 }

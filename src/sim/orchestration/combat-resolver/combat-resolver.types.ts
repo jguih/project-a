@@ -8,6 +8,8 @@ import type {
   PlayerStateCombatEffect,
   PlayerStateSnapshot,
 } from '../../player-controller.type';
+import type { UpgradeStat } from '../../upgrade.data';
+import type { TotalUpgradeStatModifiers } from '../../upgrade.types';
 import type { VitalsCombatEffect, VitalsCombatEvent } from '../../vitals.types';
 
 export type ResolvedManifestsBuckets = Readonly<{
@@ -19,6 +21,7 @@ export type ManifestsResolverResult = ResolvedManifestsBuckets;
 
 export type ResolveCombatEventsContext = Readonly<{
   playerState: PlayerStateSnapshot;
+  getUpgradeStatModifier: (stat: UpgradeStat) => TotalUpgradeStatModifiers
 }>;
 
 export type ResolveDamageManifestsContext = ResolveCombatEventsContext;

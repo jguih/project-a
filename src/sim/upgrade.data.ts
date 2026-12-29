@@ -42,7 +42,7 @@ export const UPGRADES = {
     name: 'Hardened Shield',
     accronym: 'HSH',
     stat: 'maxShield',
-    tiers: [{ price: { currencyId: 'shards', amount: 15 }, flat: 20 }],
+    tiers: { price: { currencyId: 'shards', amount: 15 }, flat: 20 },
   },
   thorns: {
     name: 'Thorns',
@@ -51,8 +51,19 @@ export const UPGRADES = {
     tiers: [
       { price: { currencyId: 'shards', amount: 25 }, mult: 1.15 },
       { price: { currencyId: 'shards', amount: 150 }, mult: 1.25 },
-      { price: { currencyId: 'shards', amount: 500 }, mult: 1.5 },
-      { price: { currencyId: 'shards', amount: 800 }, mult: 2 },
+      { price: { currencyId: 'shards', amount: 250 }, mult: 1.5 },
+      { price: { currencyId: 'shards', amount: 500 }, mult: 2 },
+    ],
+  },
+  baseThorns: {
+    name: 'Base Thorns',
+    accronym: 'BTHN',
+    stat: 'thorns',
+    tiers: [
+      { price: { currencyId: 'shards', amount: 10 }, flat: 1 },
+      { price: { currencyId: 'shards', amount: 20 }, flat: 3 },
+      { price: { currencyId: 'shards', amount: 200 }, flat: 5 },
+      { price: { currencyId: 'shards', amount: 500 }, flat: 10 },
     ],
   },
 } as const satisfies Record<string, UpgradeDefinition>;
@@ -64,6 +75,9 @@ export const UPGRADE_UNLOCK_CONDITIONS = {
     kind: 'none',
   },
   thorns: {
+    kind: 'none',
+  },
+  baseThorns: {
     kind: 'none',
   },
 } as const satisfies Record<UpgradeId, UnlockCondition>;

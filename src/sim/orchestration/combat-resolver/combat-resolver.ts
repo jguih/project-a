@@ -1,5 +1,4 @@
 import type { DamageManifest } from '../../common/damage-manifest.types';
-import type { PlayerStateSnapshot } from '../../player-controller.type';
 import type {
   CombatEvent,
   EffectsBuckets,
@@ -33,7 +32,7 @@ function nextManifestId(): string {
 function resolveEnemyManifest(
   manifest: DamageManifest,
   buckets: ResolvedManifestsBuckets,
-  playerState: PlayerStateSnapshot,
+  { playerState, getUpgradeStatModifier }: ResolveDamageManifestsContext,
 ): void {
   if (
     manifest.from.side !== 'enemy' ||
@@ -61,14 +60,17 @@ function resolveEnemyManifest(
       to: manifest.from,
       from: manifest.to,
       kind: 'thorns',
-      resolvedAmount: computeThornsDamage(manifest.amount, { playerState }),
+      resolvedAmount: computeThornsDamage(manifest.amount, {
+        playerState,
+        thornsModifiers: getUpgradeStatModifier('thorns'),
+      }),
     });
   }
 }
 
 export function resolveDamageManifests(
   incomingManifests: DamageManifest[],
-  { playerState }: ResolveDamageManifestsContext,
+  ctx: ResolveDamageManifestsContext,
 ): ManifestsResolverResult {
   const buckets: ResolvedManifestsBuckets = {
     toVitals: [],
@@ -77,7 +79,7 @@ export function resolveDamageManifests(
 
   for (const manifest of incomingManifests) {
     if (manifest.from.side === 'enemy') {
-      resolveEnemyManifest(manifest, buckets, playerState);
+      resolveEnemyManifest(manifest, buckets, ctx);
     }
     // Player-originated manifests are not handled yet.
   }
@@ -87,7 +89,7 @@ export function resolveDamageManifests(
 
 export function resolveCombatEvents(
   events: CombatEvent[],
-  { playerState }: ResolveCombatEventsContext,
+  { playerState, getUpgradeStatModifier }: ResolveCombatEventsContext,
 ): EffectsBuckets {
   const effects: EffectsBuckets = {
     toEnemyWaveDamage: [],
@@ -127,8 +129,8 @@ export function resolveCombatEvents(
         if (totalDamageTaken <= 0) break;
 
         const thornsDamage = computeThornsDamage(totalDamageTaken, {
-          event,
           playerState,
+          thornsModifiers: getUpgradeStatModifier('thorns'),
         });
 
         effects.toEnemyWaveDamage.push({

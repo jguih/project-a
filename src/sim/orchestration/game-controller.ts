@@ -1,12 +1,9 @@
-import { ZONES } from '../areas/zone';
 import {
   UPGRADE_UNLOCK_CONDITIONS,
   UPGRADES,
   type UpgradeId,
   type UpgradeTier,
 } from '../upgrade.data';
-import type { UpgradeController } from '../upgrade.types';
-import type { WalletController } from '../wallet.types';
 import type {
   GameController,
   GameControllerContext,
@@ -15,11 +12,6 @@ import type {
   UpgradeShopSnapshot,
 } from './game-controller.types';
 import { loadEnemiesForAllZones } from './zone-enemies-loader';
-
-type GetUpgradeShotSnapshotArgs = {
-  upgradeController: UpgradeController;
-  walletController: WalletController;
-};
 
 function createGameControllerState(): GameControllerState {
   return {
@@ -37,15 +29,15 @@ function resolveUnlocks({ state, enemyWaveController }: GameControllerContext) {
         state.unlockedUpgrades.add(upgradeId);
         break;
       }
-      case 'zone-reached': {
-        const maxZoneIdReached = enemyWaveController.getMaxZoneReached();
-        const maxZoneReached = ZONES[maxZoneIdReached];
-        const conditionZone = ZONES[condition.zoneId];
-        if (conditionZone.order <= maxZoneReached.order) {
-          state.unlockedUpgrades.add(upgradeId);
-        }
-        break;
-      }
+      // case 'zone-reached': {
+      //   const maxZoneIdReached = enemyWaveController.getMaxZoneReached();
+      //   const maxZoneReached = ZONES[maxZoneIdReached];
+      //   const conditionZone = ZONES[condition.zoneId];
+      //   if (conditionZone.order <= maxZoneReached.order) {
+      //     state.unlockedUpgrades.add(upgradeId);
+      //   }
+      //   break;
+      // }
       default: {
         break;
       }
@@ -87,8 +79,8 @@ function getUpgradeShopSnapshot(ctx: GameControllerContext): UpgradeShopSnapshot
       maxTier,
       price: { currencyId: nextTier.price.currencyId, amount: nextTier.price.amount },
       effect: {
-        flat: nextTier.flat,
-        mult: nextTier.mult,
+        ...(nextTier.flat !== undefined ? { flat: nextTier.flat } : {}),
+        ...(nextTier.mult !== undefined ? { mult: nextTier.mult } : {}),
       },
     });
   }
