@@ -1,4 +1,4 @@
-import type { ZoneId } from './areas/zone-region.types';
+import type { ZoneId } from './areas/zone';
 import { createResourcePool } from './common/resource-pool';
 import type { EnemyGroup, EnemyGroupDefinition } from './enemy-wave.types';
 

@@ -64,6 +64,7 @@
     <header>
       <span class="text-truncate title">PROJECT A</span>
     </header>
+
     <div class="game-container">
       <div class="game-left-frame">
         <section class="vitals">
@@ -90,19 +91,22 @@
               onClick={() => handleOnClickShield()}
               state={gameState.player.shieldState}
             />
-            <p class="text-truncate shield-charge-bar">
-              <AsciiBar
-                value={gameState.player.reflectCharge.value}
-                max={gameState.player.reflectCharge.maxValue}
-                width={gameState.player.reflectCharge.maxValue}
-                prefix=""
-                suffix=""
-              />
-            </p>
-            <p class="text-truncate shield-charge-numeric">[SC]</p>
+            <div class="shield-charge">
+              <p class="text-truncate">
+                <AsciiBar
+                  value={gameState.player.reflectCharge.value}
+                  max={gameState.player.reflectCharge.maxValue}
+                  width={gameState.player.reflectCharge.maxValue}
+                  prefix=""
+                  suffix=""
+                />
+              </p>
+              <p class="text-truncate">[SC]</p>
+            </div>
           </div>
         </div>
       </div>
+
       <div class="game-center-frame">
         <section>
           <fieldset>
@@ -130,15 +134,27 @@
           </fieldset>
         </section>
       </div>
+
       <section class="upgrades">
-        <ol>
+        <ol class="upgrades-list">
           {#each gameState.upgradeShop as upgrade (upgrade.id)}
-            <li>
+            <li
+              in:slide={{ duration: 250, easing: cubicOut }}
+              out:slide={{ duration: 200, easing: cubicOut }}
+            >
               <button
                 disabled={upgrade.status !== 'affordable'}
                 onclick={() => gameController.buyUpgrade(upgrade.id)}
+                class="upgrade-item-btn"
               >
-                [{upgrade.id}] [{upgrade.boughtTier}/{upgrade.maxTier}]
+                [{upgrade.accronym}] {upgrade.id} T({upgrade.boughtTier}/{upgrade.maxTier})
+                <span>
+                  {#if upgrade.status === 'maxed'}
+                    maxed
+                  {:else}
+                    {upgrade.price.amount} $S
+                  {/if}
+                </span>
               </button>
             </li>
           {/each}
@@ -226,18 +242,15 @@
   }
 
   .shield-frame {
-    display: block;
-    width: fit-content;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-md);
     margin: var(--spacing-lg) auto;
   }
 
-  .shield-charge-bar,
-  .shield-charge-numeric {
+  .shield-charge {
     text-align: center;
-  }
-
-  .shield-charge-bar {
-    margin-top: var(--spacing-md);
   }
 
   ol {
@@ -249,5 +262,12 @@
 
   .next-waves {
     opacity: 70%;
+  }
+
+  .upgrades-list {
+    .upgrade-item-btn {
+      width: 100%;
+      padding: var(--spacing-sm) var(--spacing-md);
+    }
   }
 </style>

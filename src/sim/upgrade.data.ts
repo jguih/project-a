@@ -19,6 +19,8 @@ export type UpgradeTier = {
 };
 
 type UpgradeDefinition = {
+  name: string;
+  accronym: string;
   stat: UpgradeStat;
   /**
    * Upgrade's tier represented by the index of this array or 0 when a plain object
@@ -37,10 +39,14 @@ type UpgradeDefinition = {
 
 export const UPGRADES = {
   hardenedShield: {
+    name: 'Hardened Shield',
+    accronym: 'HSH',
     stat: 'maxShield',
     tiers: [{ price: { currencyId: 'shards', amount: 15 }, flat: 20 }],
   },
   thorns: {
+    name: 'Thorns',
+    accronym: 'THN',
     stat: 'thorns',
     tiers: [
       { price: { currencyId: 'shards', amount: 25 }, mult: 1.15 },
@@ -55,8 +61,7 @@ export type UpgradeId = keyof typeof UPGRADES;
 
 export const UPGRADE_UNLOCK_CONDITIONS = {
   hardenedShield: {
-    kind: 'zone-reached',
-    zoneId: 'zone2',
+    kind: 'none',
   },
   thorns: {
     kind: 'none',

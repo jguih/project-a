@@ -70,7 +70,7 @@ function getUpgradeShopSnapshot(ctx: GameControllerContext): UpgradeShopSnapshot
     if (nextTier === null) {
       shop.push({
         id,
-        stat: def.stat,
+        accronym: def.accronym,
         status: 'maxed',
         boughtTier,
         maxTier,
@@ -81,7 +81,7 @@ function getUpgradeShopSnapshot(ctx: GameControllerContext): UpgradeShopSnapshot
     const affordable = walletController.canAfford(nextTier.price);
     shop.push({
       id,
-      stat: def.stat,
+      accronym: def.accronym,
       status: affordable ? 'affordable' : 'cant-afford',
       boughtTier,
       maxTier,

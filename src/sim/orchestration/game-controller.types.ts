@@ -3,28 +3,26 @@ import type { PlayerActionPayload } from '../common/player-input.types';
 import type { EnemyWaveController } from '../enemy-wave.types';
 import type { GameLoopController } from '../loop.types';
 import type { PlayerController } from '../player-controller.type';
-import type { UpgradeId, UpgradeStat } from '../upgrade.data';
+import type { UpgradeId } from '../upgrade.data';
 import type { UpgradeController } from '../upgrade.types';
 import type { WalletController } from '../wallet.types';
 
-export type UpgradeShopSnapshot = Array<
-  | Readonly<{
-      id: UpgradeId;
-      stat: UpgradeStat;
-      status: 'cant-afford' | 'affordable';
-      boughtTier: number;
-      maxTier: number;
-      price: Readonly<{ currencyId: CurrencyId; amount: number }>;
-      effect: Readonly<{ flat?: number; mult?: number }>;
-    }>
-  | Readonly<{
-      id: UpgradeId;
-      stat: UpgradeStat;
-      status: 'maxed';
-      boughtTier: number;
-      maxTier: number;
-    }>
->;
+type UpgradeShopItemSnapshot = Readonly<{
+  id: UpgradeId;
+  accronym: string;
+  boughtTier: number;
+  maxTier: number;
+}> &
+  (
+    | Readonly<{
+        status: 'cant-afford' | 'affordable';
+        price: Readonly<{ currencyId: CurrencyId; amount: number }>;
+        effect: Readonly<{ flat?: number; mult?: number }>;
+      }>
+    | Readonly<{ status: 'maxed' }>
+  );
+
+export type UpgradeShopSnapshot = Array<UpgradeShopItemSnapshot>;
 
 export type NotifyGameStateChangeFn = () => void;
 
