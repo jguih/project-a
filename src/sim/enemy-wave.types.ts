@@ -147,8 +147,9 @@ export type EnemyWaveState = {
  */
 export type EnemyWaveStateSnapshot = Readonly<{
   maxReachedZone: ZoneId;
-  nextWaves: EnemyWaveListSnapshot;
+  waves: EnemyWaveListSnapshot;
   currentWave: EnemyWaveSnapshot | null;
+  currentWaveIndex: number;
 }>;
 
 // #endregion

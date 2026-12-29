@@ -81,8 +81,6 @@ export function computeThornsDamage(
     initial,
   );
 
-  console.warn(resolved);
-
   return Math.max(
     0,
     Math.ceil((resolved.rawAmount * resolved.ratio + resolved.flat) * resolved.mult),

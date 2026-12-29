@@ -94,10 +94,9 @@ function getEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnapsho
     };
   };
 
-  const nextWaveStartIndex = Math.max(state.currentWaveIndex + 1, 0);
-
   return {
     maxReachedZone: state.maxReachedZone,
+    currentWaveIndex: state.currentWaveIndex,
     currentWave: state.currentWave
       ? {
           id: state.currentWave.id,
@@ -106,7 +105,7 @@ function getEnemyWaveStateSnapshot(state: EnemyWaveState): EnemyWaveStateSnapsho
           zoneName: state.currentWave.zoneName,
         }
       : null,
-    nextWaves: state.waveList.slice(nextWaveStartIndex).map((w) => ({
+    waves: state.waveList.map((w) => ({
       id: w.id,
       zoneId: w.zoneId,
       zoneName: w.zoneName,

@@ -129,10 +129,10 @@
 
           <details>
             <summary>
-              nextWaves ({snapshot.enemyWave.nextWaves.length})
+              nextWaves ({snapshot.enemyWave.waves.length})
             </summary>
             <div class="block">
-              {#each snapshot.enemyWave.nextWaves as wave (wave.id)}
+              {#each snapshot.enemyWave.waves as wave (wave.id)}
                 <details>
                   <summary>
                     {wave.id} ({wave.groups.length} groups, {wave.zoneId})

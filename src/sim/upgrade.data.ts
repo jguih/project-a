@@ -57,7 +57,7 @@ export const UPGRADES = {
   },
   baseThorns: {
     name: 'Base Thorns',
-    accronym: 'BTHN',
+    accronym: 'BTH',
     stat: 'thorns',
     tiers: [
       { price: { currencyId: 'shards', amount: 10 }, flat: 1 },

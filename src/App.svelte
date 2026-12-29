@@ -3,6 +3,8 @@
   import { cubicOut } from 'svelte/easing';
   import { slide } from 'svelte/transition';
   import AsciiBar from './lib/components/AsciiBar.svelte';
+  import Card from './lib/components/Card.svelte';
+  import EnemyWave from './lib/components/EnemyWave.svelte';
   import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
   import GameStateDebugger from './lib/components/GameStateDebugger.svelte';
   import Shield from './lib/components/Shield.svelte';
@@ -15,9 +17,7 @@
     cancelFrame: cancelAnimationFrame,
   });
   let gameState: GameStateSnapshot = $state.raw(getGameStateSnapshot());
-  let nextWaves: EnemyWaveSnapshot[] = $derived(
-    gameState.enemyWave.nextWaves.slice(0, 2),
-  );
+  let nextWaves: EnemyWaveSnapshot[] = $derived(gameState.enemyWave.waves.slice(0, 2));
   const visibleWaves = $derived([
     ...(gameState.enemyWave.currentWave
       ? [{ wave: gameState.enemyWave.currentWave, isCurrent: true }]
@@ -61,81 +61,59 @@
   </aside>
 
   <main>
-    <header>
-      <span class="text-truncate title">PROJECT A</span>
-    </header>
-
-    <div class="game-container">
-      <div class="game-left-frame">
-        <section class="vitals">
-          <fieldset>
-            <legend>Stats</legend>
-            <p class="text-truncate">[$S] {gameState.wallet.shards}</p>
-            <p class="text-truncate">
-              [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
-              {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
-                <FloatingIndicator text={damageEvent.resolvedAmount} />
-              {/each}
-            </p>
-            <p class="text-truncate">
-              [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
-              {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
-                <FloatingIndicator text={damageEvent.resolvedAmount} />
-              {/each}
-            </p>
-          </fieldset>
-        </section>
-        <div>
-          <div class="shield-frame">
-            <Shield
-              onClick={() => handleOnClickShield()}
-              state={gameState.player.shieldState}
-            />
-            <div class="shield-charge">
+    <div class="game-grid-container">
+      <div class="game-grid-item">
+        <Card fullHeight>
+          {#snippet label()}
+            <span>Shield</span>
+          {/snippet}
+          <div class="shield-section">
+            <div>
+              <p class="text-truncate">[$S] {gameState.wallet.shards}</p>
               <p class="text-truncate">
-                <AsciiBar
-                  value={gameState.player.reflectCharge.value}
-                  max={gameState.player.reflectCharge.maxValue}
-                  width={gameState.player.reflectCharge.maxValue}
-                  prefix=""
-                  suffix=""
-                />
+                [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
+                {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
+                  <FloatingIndicator text={damageEvent.resolvedAmount} />
+                {/each}
               </p>
-              <p class="text-truncate">[SC]</p>
+              <p class="text-truncate">
+                [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
+                {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
+                  <FloatingIndicator text={damageEvent.resolvedAmount} />
+                {/each}
+              </p>
+            </div>
+
+            <div class="shield-frame">
+              <Shield
+                onClick={() => handleOnClickShield()}
+                state={gameState.player.shieldState}
+              />
+              <div class="shield-charge">
+                <p class="text-truncate">
+                  <AsciiBar
+                    value={gameState.player.reflectCharge.value}
+                    max={gameState.player.reflectCharge.maxValue}
+                    width={gameState.player.reflectCharge.maxValue}
+                    prefix=""
+                    suffix=""
+                  />
+                </p>
+                <p class="text-truncate">[SC]</p>
+              </div>
             </div>
           </div>
+        </Card>
+      </div>
+
+      <div class="game-grid-item">
+        <div class="enemy-wave-section">
+          <span>[{gameState.enemyWave.currentWave?.zoneName}]</span>
+          <EnemyWave snapshot={gameState.enemyWave} />
         </div>
       </div>
 
-      <div class="game-center-frame">
-        <section>
-          <fieldset>
-            <legend>{gameState.enemyWave.currentWave?.zoneName}</legend>
-            {#each visibleWaves as { wave, isCurrent } (wave.id)}
-              <ol
-                class:next-waves={!isCurrent}
-                in:slide={{ duration: 250, easing: cubicOut }}
-                out:slide={{ duration: 200, easing: cubicOut }}
-              >
-                {#each wave.groups as group (group.id)}
-                  <li>
-                    [{group.state.activeAmount}x {group.enemy.accronym}] {group.state.hp
-                      .value}/{group.state.hp.maxValue}HP
-                    {#if isCurrent}
-                      <AsciiBar
-                        value={group.state.attackTimerMs}
-                        max={group.enemy.attackFrequencyMs}
-                      />
-                    {/if}
-                  </li>
-                {/each}
-              </ol>
-            {/each}
-          </fieldset>
-        </section>
-      </div>
-
-      <section class="upgrades">
+      <section class="game-grid-item">
         <ol class="upgrades-list">
           {#each gameState.upgradeShop as upgrade (upgrade.id)}
             <li
@@ -191,54 +169,21 @@
     background-color: var(--bg);
   }
 
-  .game-container {
+  .game-grid-container {
     display: grid;
     grid-template-columns: clamp(250px, 25vw, 290px) 1fr clamp(250px, 25vw, 290px);
     height: 100%;
+
+    > .game-grid-item {
+      padding: var(--spacing-md) var(--spacing-sm);
+    }
   }
 
-  .game-left-frame,
-  .game-center-frame,
-  .upgrades {
-    padding: var(--spacing-lg) var(--spacing-md);
-  }
-
-  .game-left-frame {
-    border-right: 2px solid var(--neutral-border);
-
+  .shield-section {
+    height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-  }
-
-  .upgrades {
-    border-left: 2px solid var(--neutral-border);
-  }
-
-  header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1ch;
-    padding: var(--spacing-sm);
-
-    background-color: var(--header-bg);
-    color: var(--on-header);
-
-    .title {
-      font-size: var(--font-size-md);
-    }
-  }
-
-  fieldset {
-    padding: var(--spacing-sm);
-    margin: 0 var(--spacing-md);
-
-    border: var(--border-width) solid var(--on-bg-border);
-
-    legend {
-      background-color: var(--on-bg-border);
-    }
   }
 
   .shield-frame {
@@ -253,15 +198,10 @@
     text-align: center;
   }
 
-  ol {
-    list-style: none;
-    margin: 6px 0;
-    padding: 0;
-    transition: opacity 150ms ease;
-  }
-
-  .next-waves {
-    opacity: 70%;
+  .enemy-wave-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
   }
 
   .upgrades-list {
