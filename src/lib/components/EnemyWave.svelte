@@ -53,7 +53,7 @@
 <Card>
   {#snippet label()}
     <span>
-      [ CURRENT WAVE ({snapshot.currentWaveIndex + 1}, {snapshot.currentWave?.zoneName})
+      [ CURRENT WAVE: {snapshot.currentWaveIndex + 1} ({snapshot.currentWave?.zoneName})
       ]
     </span>
   {/snippet}
