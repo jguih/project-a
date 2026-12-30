@@ -37,6 +37,7 @@
   /* #endregion*/
 
   /* #region COLOR PALETTE */
+  --blue-13: hsl(217, 85%, 13%);
   --blue-15: hsl(217, 85%, 15%);
   --blue-20: hsl(217, 100%, 20%);
   --blue-25: hsl(217, 100%, 25%);
@@ -49,16 +50,17 @@
   /* #endregion */
 
   /* #region SEMANTIC COLORS */
-  --header-bg: var(--blue-20);
-  --on-header: var(--blue-90);
-
-  --bg: var(--blue-15);
+  --bg: var(--blue-13);
   --on-bg: var(--white);
   --on-bg-border: var(--blue-30);
 
+  --bg-1: var(--blue-15);
+  --on-bg-1: var(--white);
+
   --shield-hover: var(--blue-90);
 
-  --neutral-border: var(--grey-30);
+  --backdrop-background-color: hsl(0, 0%, 5%);
+  --backdrop-background-opacity: 60%;
   /* #endregion */
 
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

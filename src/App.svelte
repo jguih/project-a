@@ -6,6 +6,7 @@
   import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
   import GameStateDebugger from './lib/components/GameStateDebugger.svelte';
   import Shield from './lib/components/Shield.svelte';
+  import UpgradeShop from './lib/components/UpgradeShop.svelte';
   import type { EnemyWaveSnapshot } from './sim/enemy-wave.types';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
   import type { GameStateSnapshot } from './sim/orchestration/game-session-composer.types';
@@ -57,6 +58,8 @@
   <aside class="debug-panel">
     <GameStateDebugger snapshot={gameState} />
   </aside>
+
+  <UpgradeShop open={true} snapshot={gameState.upgradeShop} onBuyUpgrade={() => {}} />
 
   <main>
     <div class="game-grid-container">
