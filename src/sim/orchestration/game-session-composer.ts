@@ -16,6 +16,7 @@ import type {
   GameStateSnapshot,
   GameStateSnapshotChangeListener,
 } from './game-session-composer.types';
+import { computePlayerAttributes } from './player-attributes';
 
 export function composeGameSession({
   requestFrame,
@@ -25,9 +26,15 @@ export function composeGameSession({
 
   const vitalsController = createVitalsController();
   const enemyWaveController = createEnemyWaveController();
-  const playerController = createPlayerController();
-  const walletController = createWalletController();
+
   const upgradeController = createUpgradeController();
+  const getPlayerAttributes = () =>
+    computePlayerAttributes(upgradeController.getModifiers);
+
+  const playerController = createPlayerController({
+    getPlayerAttributes,
+  });
+  const walletController = createWalletController();
 
   const buildGameSnapshot = (): GameStateSnapshot => {
     const snapshot: GameStateSnapshot = {
@@ -36,6 +43,7 @@ export function composeGameSession({
       player: playerController.getPlayerStateSnapshot(),
       wallet: walletController.getWalletStateSnapshot(),
       upgradeShop: gameController.getUpgradeShotSnapshot(),
+      playerAttributes: getPlayerAttributes(),
     };
 
     return snapshot;
@@ -49,10 +57,12 @@ export function composeGameSession({
       const { events: playerEvents } = playerController.step(dtMs);
       const { manifests } = enemyWaveController.step(dtMs);
 
+      const playerAttributes = computePlayerAttributes(upgradeController.getModifiers);
+
       // 2. Resolve damage manifests
       const primary = resolveDamageManifests(manifests, {
         playerState: playerController.getPlayerStateSnapshot(),
-        getUpgradeStatModifier: (stat) => upgradeController.getModifiers(stat),
+        playerAttributes,
       });
 
       // 3. Apply primary damage instances
@@ -66,7 +76,7 @@ export function composeGameSession({
         [...playerEvents, ...vitalsEvents, ...enemyWaveEvents],
         {
           playerState: playerController.getPlayerStateSnapshot(),
-          getUpgradeStatModifier: (stat) => upgradeController.getModifiers(stat),
+          playerAttributes,
         },
       );
 

@@ -10,19 +10,6 @@ import type {
 import { computeEnemyDamage } from './enemy-damage';
 import { computeThornsDamage } from './thorns-damage';
 
-// #region Rules
-
-const COMBAT_RESOLVER_CONFIG = {
-  /** Flat threshold points lost per enemy hit */
-  reflectChargeDrainPerHit: 1,
-} as const;
-
-function computeReflectChargeDrain(): number {
-  return COMBAT_RESOLVER_CONFIG.reflectChargeDrainPerHit;
-}
-
-// #endregion
-
 let manifestSeq = 0;
 
 function nextManifestId(): string {
@@ -32,7 +19,7 @@ function nextManifestId(): string {
 function resolveEnemyManifest(
   manifest: DamageManifest,
   buckets: ResolvedManifestsBuckets,
-  { playerState, getUpgradeStatModifier }: ResolveDamageManifestsContext,
+  { playerState, playerAttributes }: ResolveDamageManifestsContext,
 ): void {
   if (
     manifest.from.side !== 'enemy' ||
@@ -62,7 +49,7 @@ function resolveEnemyManifest(
       kind: 'thorns',
       resolvedAmount: computeThornsDamage(manifest.amount, {
         playerState,
-        thornsModifiers: getUpgradeStatModifier('thorns'),
+        playerAttributes,
       }),
     });
   }
@@ -89,7 +76,7 @@ export function resolveDamageManifests(
 
 export function resolveCombatEvents(
   events: CombatEvent[],
-  { playerState, getUpgradeStatModifier }: ResolveCombatEventsContext,
+  { playerState, playerAttributes }: ResolveCombatEventsContext,
 ): EffectsBuckets {
   const effects: EffectsBuckets = {
     toEnemyWaveDamage: [],
@@ -130,7 +117,7 @@ export function resolveCombatEvents(
 
         const thornsDamage = computeThornsDamage(totalDamageTaken, {
           playerState,
-          thornsModifiers: getUpgradeStatModifier('thorns'),
+          playerAttributes,
         });
 
         effects.toEnemyWaveDamage.push({
@@ -143,7 +130,7 @@ export function resolveCombatEvents(
 
         effects.toPlayerState.push({
           kind: 'drain-reflect-charge',
-          amount: computeReflectChargeDrain(),
+          amount: playerAttributes.shieldChargeDrainPerHit,
         });
 
         break;

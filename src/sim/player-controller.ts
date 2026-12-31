@@ -1,21 +1,22 @@
+import type { PlayerAttributes } from './common/player-attributes';
 import type { PlayerActionPayload } from './common/player-input.types';
 import { createResourcePool } from './common/resource-pool';
 import { buildQueue } from './data-structure/queue';
 import type {
   PlayerCombatEvent,
   PlayerController,
+  PlayerControllerParams,
   PlayerState,
   PlayerStateCombatEffect,
   PlayerStateSnapshot,
 } from './player-controller.type';
 
-// #region Rules
+type PlayerStateContext = {
+  state: PlayerState;
+  playerAttributes: PlayerAttributes;
+};
 
-const PLAYER_STATE_CONFIG = {
-  chargePerClick: 1,
-  fullReflectModeDurationMs: 3000,
-  brokenStateDurationMs: 6000,
-} as const;
+// #region Rules
 
 function resetShieldCharges(state: PlayerState) {
   state.reflectCharge.sub(state.reflectCharge.value);
@@ -24,9 +25,9 @@ function resetShieldCharges(state: PlayerState) {
 const isInFullReflectMode = (state: PlayerState) =>
   state.fullReflectTimerMs > 0 && state.shieldState === 'full-reflect';
 
-function breakShield(state: PlayerState) {
+function breakShield({ state, playerAttributes }: PlayerStateContext) {
   state.shieldState = 'broken';
-  state.brokenStateTimerMs = PLAYER_STATE_CONFIG.brokenStateDurationMs;
+  state.brokenStateTimerMs = playerAttributes.brokenStateDurationMs;
   state.fullReflectTimerMs = 0;
   resetShieldCharges(state);
 }
@@ -53,17 +54,19 @@ function stepFullReflectShield(state: PlayerState, dtMs: number): void {
   }
 }
 
-function stepWholeShield(state: PlayerState): void {
+function stepWholeShield({ state, playerAttributes }: PlayerStateContext): void {
   if (state.reflectCharge.value < state.reflectCharge.maxValue) return;
 
   state.shieldState = 'full-reflect';
-  state.fullReflectTimerMs = PLAYER_STATE_CONFIG.fullReflectModeDurationMs;
+  state.fullReflectTimerMs = playerAttributes.fullReflectModeDurationMs;
 }
 
 function handleShieldStateTransitions(
   dtMs: number,
-  state: PlayerState,
+  ctx: PlayerStateContext,
 ): PlayerCombatEvent | null {
+  const { state } = ctx;
+
   switch (state.shieldState) {
     case 'broken':
       return stepBrokenShield(state, dtMs);
@@ -71,7 +74,7 @@ function handleShieldStateTransitions(
       stepFullReflectShield(state, dtMs);
       return null;
     case 'whole':
-      stepWholeShield(state);
+      stepWholeShield(ctx);
       return null;
   }
 }
@@ -104,10 +107,11 @@ function getPlayerStateSnapshot(state: PlayerState): PlayerStateSnapshot {
   };
 }
 
-function step(dtMs: number, state: PlayerState): { events: PlayerCombatEvent[] } {
+function step(dtMs: number, ctx: PlayerStateContext): { events: PlayerCombatEvent[] } {
+  const { state, playerAttributes } = ctx;
   const events: PlayerCombatEvent[] = [];
 
-  const newEvent = handleShieldStateTransitions(dtMs, state);
+  const newEvent = handleShieldStateTransitions(dtMs, ctx);
   if (newEvent) events.push(newEvent);
 
   for (
@@ -118,7 +122,7 @@ function step(dtMs: number, state: PlayerState): { events: PlayerCombatEvent[] }
     if (state.shieldState !== 'whole') continue;
 
     if (event.action === 'click-on-shield') {
-      state.reflectCharge.add(PLAYER_STATE_CONFIG.chargePerClick);
+      state.reflectCharge.add(playerAttributes.shieldChargePerClick);
     }
   }
 
@@ -135,8 +139,12 @@ function processPlayerAction(payload: PlayerActionPayload, state: PlayerState): 
   });
 }
 
-function applyEffects(effects: PlayerStateCombatEffect[], state: PlayerState): void {
+function applyEffects(
+  effects: PlayerStateCombatEffect[],
+  ctx: PlayerStateContext,
+): void {
   if (effects.length === 0) return;
+  const { state } = ctx;
 
   for (const effect of effects) {
     if (effect.kind === 'drain-reflect-charge' && !isInFullReflectMode(state)) {
@@ -145,20 +153,29 @@ function applyEffects(effects: PlayerStateCombatEffect[], state: PlayerState): v
     }
 
     if (effect.kind === 'break-shield' && state.shieldState !== 'broken') {
-      breakShield(state);
+      breakShield(ctx);
     }
   }
 }
 
-export function createPlayerController(): PlayerController {
+export function createPlayerController({
+  getPlayerAttributes,
+}: PlayerControllerParams): PlayerController {
   const state = createPlayerState();
+
+  const buildContext = (): PlayerStateContext => {
+    return {
+      state,
+      playerAttributes: getPlayerAttributes(),
+    };
+  };
 
   return {
     getPlayerStateSnapshot: () => getPlayerStateSnapshot(state),
     resetReflectCharge: () => resetShieldCharges(state),
-    step: (dtMs) => step(dtMs, state),
+    step: (dtMs) => step(dtMs, buildContext()),
     processPlayerAction: (payload) => processPlayerAction(payload, state),
     reset: () => resetPlayerState(state),
-    applyEffects: (effects) => applyEffects(effects, state),
+    applyEffects: (effects) => applyEffects(effects, buildContext()),
   };
 }

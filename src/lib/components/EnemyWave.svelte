@@ -27,7 +27,6 @@
       next: nextIndex !== snapshot.currentWaveIndex ? next : undefined,
       current,
     };
-    console.warn(waves);
     return waves;
   });
 </script>

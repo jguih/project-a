@@ -1,4 +1,5 @@
 import type { ResolvedDamageManifest } from '../../common/damage-manifest.types';
+import type { PlayerAttributes } from '../../common/player-attributes';
 import type {
   EnemyWaveCombatEffect,
   EnemyWaveCombatEvent,
@@ -8,8 +9,6 @@ import type {
   PlayerStateCombatEffect,
   PlayerStateSnapshot,
 } from '../../player-controller.type';
-import type { UpgradeStat } from '../../upgrade.data';
-import type { TotalUpgradeStatModifiers } from '../../upgrade.types';
 import type { VitalsCombatEffect, VitalsCombatEvent } from '../../vitals.types';
 
 export type ResolvedManifestsBuckets = Readonly<{
@@ -21,7 +20,7 @@ export type ManifestsResolverResult = ResolvedManifestsBuckets;
 
 export type ResolveCombatEventsContext = Readonly<{
   playerState: PlayerStateSnapshot;
-  getUpgradeStatModifier: (stat: UpgradeStat) => TotalUpgradeStatModifiers
+  playerAttributes: PlayerAttributes;
 }>;
 
 export type ResolveDamageManifestsContext = ResolveCombatEventsContext;

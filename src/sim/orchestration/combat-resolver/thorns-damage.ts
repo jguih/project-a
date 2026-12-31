@@ -1,14 +1,6 @@
+import type { PlayerAttributes } from '../../common/player-attributes';
 import type { PlayerStateSnapshot } from '../../player-controller.type';
-import type { TotalUpgradeStatModifiers } from '../../upgrade.types';
-
-const THORNS_TUNING = {
-  /** Base thorns even when reflect charge is empty (0.2 = 20%) */
-  baseThornsRatio: 0.2,
-  /** Extra thorns added as reflect charge fills (0.2 + 0.3 = 50% at 25/25) */
-  baseReflectChargeBonusRatio: 0.3,
-  /** Total damage taken is multiplied by this value when in 'full-reflect' mode */
-  baseFullReflectRatio: 1.4,
-} as const;
+import { computeActiveThornsRatio } from '../player-attributes';
 
 type ThornsCalculation = {
   /** Unmodified incoming damage; kept separate so ratio rules never compound */
@@ -23,7 +15,7 @@ type ThornsCalculation = {
 
 type ComputeThornsDamageArgs = {
   playerState: PlayerStateSnapshot;
-  thornsModifiers: TotalUpgradeStatModifiers;
+  playerAttributes: PlayerAttributes;
 };
 
 type ComputeThornsDamageRule = (
@@ -31,30 +23,23 @@ type ComputeThornsDamageRule = (
   args: ComputeThornsDamageArgs,
 ) => ThornsCalculation;
 
-const applyReflectCharge: ComputeThornsDamageRule = (calc, { playerState }) => {
-  if (playerState.shieldState === 'full-reflect') {
-    return {
-      ...calc,
-      ratio: THORNS_TUNING.baseFullReflectRatio,
-    };
-  }
-
-  const { value, maxValue } = playerState.reflectCharge;
-  const fillRatio = value > 0 && maxValue > 0 ? Math.min(1, value / maxValue) : 0;
+const applyReflectCharge: ComputeThornsDamageRule = (
+  calc,
+  { playerState, playerAttributes },
+) => {
+  const ratio = computeActiveThornsRatio(playerState, playerAttributes);
 
   return {
     ...calc,
-    ratio:
-      THORNS_TUNING.baseThornsRatio +
-      THORNS_TUNING.baseReflectChargeBonusRatio * fillRatio,
+    ratio,
   };
 };
 
-const applyModifiers: ComputeThornsDamageRule = (calc, { thornsModifiers }) => {
+const applyModifiers: ComputeThornsDamageRule = (calc, { playerAttributes }) => {
   return {
     ...calc,
-    flat: calc.flat + thornsModifiers.flat,
-    mult: calc.mult * thornsModifiers.mult,
+    flat: calc.flat + playerAttributes.thornsFlat,
+    mult: calc.mult * playerAttributes.thornsMult,
   };
 };
 
@@ -71,7 +56,7 @@ export function computeThornsDamage(
 
   const initial: ThornsCalculation = {
     rawAmount,
-    ratio: THORNS_TUNING.baseThornsRatio,
+    ratio: args.playerAttributes.thornsRatio,
     flat: 0,
     mult: 1,
   };

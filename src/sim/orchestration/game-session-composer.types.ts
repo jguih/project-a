@@ -1,3 +1,4 @@
+import type { PlayerAttributes } from '../common/player-attributes';
 import type { EnemyWaveStateSnapshot } from '../enemy-wave.types';
 import type { GameLoopControllerParams } from '../loop.types';
 import type { PlayerStateSnapshot } from '../player-controller.type';
@@ -11,6 +12,7 @@ export type GameStateSnapshot = Readonly<{
   player: PlayerStateSnapshot;
   wallet: WalletStateSnapshot;
   upgradeShop: UpgradeShopSnapshot;
+  playerAttributes: PlayerAttributes;
 }>;
 
 export type GameStateSnapshotChangeListener = (snapshot: GameStateSnapshot) => void;

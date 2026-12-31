@@ -1,3 +1,4 @@
+import type { PlayerAttributes } from './common/player-attributes';
 import type {
   PlayerActionPayload,
   PlayerInputEvent,
@@ -36,6 +37,10 @@ export type PlayerStateSnapshot = Readonly<{
   shieldState: ShieldState;
   brokenStateTimerMs: number;
 }>;
+
+export type PlayerControllerParams = {
+  getPlayerAttributes: () => PlayerAttributes;
+};
 
 export type PlayerController = {
   getPlayerStateSnapshot: () => PlayerStateSnapshot;
