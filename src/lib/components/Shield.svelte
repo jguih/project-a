@@ -42,5 +42,9 @@
       font-weight: bold;
       color: var(--shield-hover);
     }
+
+    &:focus-within {
+      outline: none;
+    }
   }
 </style>

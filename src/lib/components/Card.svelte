@@ -23,8 +23,7 @@
 
 <style>
   fieldset {
-    padding: var(--spacing-sm);
-    margin: 0 var(--spacing-md);
+    padding: var(--spacing-md) var(--spacing-lg);
     border: 4px double var(--on-bg-border);
   }
 

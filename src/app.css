@@ -59,8 +59,8 @@
 
   --shield-hover: var(--blue-90);
 
-  --backdrop-background-color: hsl(0, 0%, 5%);
-  --backdrop-background-opacity: 60%;
+  --backdrop-background-color: hsl(0, 0%, 2%);
+  --backdrop-background-opacity: 95%;
   /* #endregion */
 
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

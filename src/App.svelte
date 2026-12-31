@@ -169,11 +169,4 @@
   .shield-charge {
     text-align: center;
   }
-
-  .upgrades-list {
-    .upgrade-item-btn {
-      width: 100%;
-      padding: var(--spacing-sm) var(--spacing-md);
-    }
-  }
 </style>
