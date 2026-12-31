@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import { slide } from 'svelte/transition';
   import type { UpgradeShopSnapshot } from '../../sim/orchestration/game-controller.types';
@@ -10,21 +9,14 @@
   type UpgradeShopProps = {
     snapshot: UpgradeShopSnapshot;
     onBuyUpgrade: (upgradeId: UpgradeId) => void;
-    open: boolean;
+    dialog?: HTMLDialogElement;
   };
 
-  const { snapshot, onBuyUpgrade, open = false }: UpgradeShopProps = $props();
-  let dialog: HTMLDialogElement | null = $state(null);
-
-  onMount(() => {
-    if (dialog) {
-      dialog.showModal();
-    }
-  });
+  let { snapshot, onBuyUpgrade, dialog = $bindable() }: UpgradeShopProps = $props();
 </script>
 
-<dialog bind:this={dialog}>
-  <Card>
+<dialog bind:this={dialog} closedby={'any'}>
+  <Card fullHeight fullWidth>
     {#snippet label()}
       <span>[ UPGRADES ]</span>
     {/snippet}
@@ -65,7 +57,6 @@
 
 <style>
   dialog {
-    display: block;
     border: none;
     padding: 0;
 

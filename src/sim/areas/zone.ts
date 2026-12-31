@@ -12,10 +12,7 @@ export const ZONES = {
     order: 0,
     name: 'Zone 1',
     enemies: [
-      [
-        { amount: 1, enemy: ENEMY.ZMB },
-        { amount: 1, enemy: ENEMY.ZMB },
-      ],
+      [{ amount: 2, enemy: ENEMY.ZMB }],
       [
         { amount: 1, enemy: ENEMY.ZMB },
         { amount: 1, enemy: ENEMY.SKL },

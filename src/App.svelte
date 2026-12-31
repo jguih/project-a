@@ -7,7 +7,6 @@
   import GameStateDebugger from './lib/components/GameStateDebugger.svelte';
   import Shield from './lib/components/Shield.svelte';
   import UpgradeShop from './lib/components/UpgradeShop.svelte';
-  import type { EnemyWaveSnapshot } from './sim/enemy-wave.types';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
   import type { GameStateSnapshot } from './sim/orchestration/game-session-composer.types';
 
@@ -16,13 +15,6 @@
     cancelFrame: cancelAnimationFrame,
   });
   let gameState: GameStateSnapshot = $state.raw(getGameStateSnapshot());
-  let nextWaves: EnemyWaveSnapshot[] = $derived(gameState.enemyWave.waves.slice(0, 2));
-  const visibleWaves = $derived([
-    ...(gameState.enemyWave.currentWave
-      ? [{ wave: gameState.enemyWave.currentWave, isCurrent: true }]
-      : []),
-    ...nextWaves.map((wave) => ({ wave, isCurrent: false })),
-  ]);
   let vitalsDamageEvents = $derived.by(() => {
     const damageEvents = gameState.vitals.recentDamageEvents.nodes.map((n) => n.data);
     const toShield = [];
@@ -38,6 +30,12 @@
       toHp,
     };
   });
+  let upgradeShopDialog: HTMLDialogElement | undefined = $state();
+
+  function openUpgradeShop() {
+    if (!upgradeShopDialog) return;
+    upgradeShopDialog.showModal();
+  }
 
   function handleOnClickShield() {
     gameController.dispatchPlayerAction({ action: 'click-on-shield' });
@@ -47,9 +45,20 @@
     const unsub = subscribe((newState) => (gameState = newState));
     gameController.startSimulation();
 
+    const handleUPress = (event: KeyboardEvent) => {
+      const key = event.key;
+
+      if (key === 'u' || key === 'U') {
+        openUpgradeShop();
+      }
+    };
+
+    window.addEventListener('keydown', handleUPress);
+
     return () => {
       unsub();
       gameController.stopSimulation();
+      window.removeEventListener('keydown', handleUPress);
     };
   });
 </script>
@@ -59,9 +68,26 @@
     <GameStateDebugger snapshot={gameState} />
   </aside>
 
-  <UpgradeShop open={true} snapshot={gameState.upgradeShop} onBuyUpgrade={() => {}} />
+  <UpgradeShop
+    snapshot={gameState.upgradeShop}
+    onBuyUpgrade={(upgradeId) => gameController.buyUpgrade(upgradeId)}
+    bind:dialog={upgradeShopDialog}
+  />
 
   <main>
+    <section class="actions">
+      <div></div>
+      <ul class="action-btn-list">
+        <li>
+          <button class="action-btn" onclick={() => openUpgradeShop()}>
+            [U] Upgrades
+          </button>
+        </li>
+        <li>
+          <button class="action-btn"> [ESC] Pause </button>
+        </li>
+      </ul>
+    </section>
     <div class="game-grid-container">
       <div class="game-grid-item">
         <Card fullHeight>
@@ -122,6 +148,28 @@
     height: 100dvh;
     overflow: hidden;
     background-color: var(--bg);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .action-btn {
+    width: 100%;
+    background-color: transparent;
+    text-align: left;
+    padding: var(--spacing-md) var(--spacing-lg);
+
+    color: inherit;
+  }
+
+  .action-btn-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: var(--spacing-sm);
   }
 
   .debug-panel {
