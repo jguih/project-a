@@ -70,6 +70,7 @@
 
   <UpgradeShop
     snapshot={gameState.upgradeShop}
+    playerAttributes={gameState.playerAttributes}
     onBuyUpgrade={(upgradeId) => gameController.buyUpgrade(upgradeId)}
     bind:dialog={upgradeShopDialog}
   />
