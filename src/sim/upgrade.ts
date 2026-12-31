@@ -64,7 +64,7 @@ function getModifiers(
 function getNextTier(upgradeId: UpgradeId, state: UpgradeState): UpgradeTier | null {
   const upgradeTiers = UPGRADES[upgradeId].tiers;
   const bought = getBoughtTier(upgradeId, state);
-  const next = Math.min(bought + 1, upgradeTiers.length - 1);
+  const next = bought + 1;
 
   return upgradeTiers.at(next) ?? null;
 }

@@ -44,9 +44,9 @@ export const UPGRADES = {
     stat: 'maxShield',
     tiers: [
       { price: { currencyId: 'shards', amount: 15 }, flat: 100 },
-      { price: { currencyId: 'shards', amount: 50 }, flat: 200 },
-      { price: { currencyId: 'shards', amount: 250 }, flat: 400 },
-      { price: { currencyId: 'shards', amount: 500 }, flat: 1000 },
+      { price: { currencyId: 'shards', amount: 55 }, flat: 200 },
+      { price: { currencyId: 'shards', amount: 140 }, flat: 350 },
+      { price: { currencyId: 'shards', amount: 310 }, flat: 600 },
     ],
   },
   thorns: {
@@ -54,10 +54,10 @@ export const UPGRADES = {
     accronym: 'THN',
     stat: 'thorns',
     tiers: [
-      { price: { currencyId: 'shards', amount: 25 }, mult: 1.15, flat: 1 },
-      { price: { currencyId: 'shards', amount: 150 }, mult: 1.25, flat: 3 },
-      { price: { currencyId: 'shards', amount: 250 }, mult: 1.5, flat: 5 },
-      { price: { currencyId: 'shards', amount: 500 }, mult: 2, flat: 10 },
+      { price: { currencyId: 'shards', amount: 30 }, mult: 1.15, flat: 1 },
+      { price: { currencyId: 'shards', amount: 95 }, mult: 1.25, flat: 2 },
+      { price: { currencyId: 'shards', amount: 210 }, mult: 1.4, flat: 4 },
+      { price: { currencyId: 'shards', amount: 420 }, mult: 1.65, flat: 6 },
     ],
   },
 } as const satisfies Record<string, UpgradeDefinition>;

@@ -13,11 +13,11 @@ export const ZONES = {
     name: 'Zone 1',
     enemies: [
       [{ amount: 1, enemy: ENEMY.ZMB }],
+      [{ amount: 2, enemy: ENEMY.ZMB }],
       [
         { amount: 1, enemy: ENEMY.ZMB },
         { amount: 1, enemy: ENEMY.SKL },
       ],
-      [{ amount: 2, enemy: ENEMY.ZMB }],
       [
         { amount: 2, enemy: ENEMY.ZMB },
         { amount: 1, enemy: ENEMY.SKL },
@@ -33,18 +33,18 @@ export const ZONES = {
     name: 'Zone 2',
     enemies: [
       [
-        { amount: 4, enemy: ENEMY.ZMB },
+        { amount: 3, enemy: ENEMY.ZMB },
         { amount: 2, enemy: ENEMY.SKL },
       ],
       [
         { amount: 2, enemy: ENEMY.ZMB },
         { amount: 3, enemy: ENEMY.SKL },
       ],
+      [{ amount: 5, enemy: ENEMY.SKL }],
       [
-        { amount: 6, enemy: ENEMY.ZMB },
+        { amount: 5, enemy: ENEMY.ZMB },
         { amount: 2, enemy: ENEMY.SKL },
       ],
-      [{ amount: 4, enemy: ENEMY.SKL }],
       [
         { amount: 4, enemy: ENEMY.ZMB },
         { amount: 4, enemy: ENEMY.SKL },

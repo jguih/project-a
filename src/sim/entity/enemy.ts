@@ -15,14 +15,14 @@ export type Enemy = Readonly<{
 export const ENEMY = {
   ZMB: {
     accronym: 'ZMB',
-    baseHp: 50,
+    baseHp: 40,
     baseDamage: 5,
     attackFrequencyMs: 1000,
   },
   SKL: {
     accronym: 'SKL',
-    baseHp: 25,
-    baseDamage: 10,
-    attackFrequencyMs: 600,
+    baseHp: 40,
+    baseDamage: 6,
+    attackFrequencyMs: 750,
   },
 } as const satisfies Record<Enemy['accronym'], Enemy>;

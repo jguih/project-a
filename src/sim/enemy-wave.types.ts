@@ -14,6 +14,8 @@ export type EnemyWaveCombatEvent =
       manifestId: string;
       waveId: string;
       groupId: string;
+      zoneId: ZoneId;
+      enemyId: Enemy['accronym'];
       hpDelta: number;
       overkill: number;
       unitsKilled: number;
@@ -22,6 +24,8 @@ export type EnemyWaveCombatEvent =
       kind: 'group-defeated';
       waveId: string;
       groupId: string;
+      zoneId: ZoneId;
+      enemyId: Enemy['accronym'];
     }>;
 
 export type EnemyWaveCombatEffect =

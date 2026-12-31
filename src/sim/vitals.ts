@@ -184,7 +184,7 @@ function setMaxVitals(
       state.shield.setMax(newMaxVitals.maxShield);
       state.shield.add(shieldDt);
 
-      const hpDt = newMaxVitals.maxHp - state.hp.value;
+      const hpDt = newMaxVitals.maxHp - state.hp.maxValue;
       state.hp.setMax(newMaxVitals.maxHp);
       state.hp.add(hpDt);
       break;

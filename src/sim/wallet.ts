@@ -18,7 +18,7 @@ function createWalletState(): WalletState {
 }
 
 function isValidAmount(amount: number, includeZero: boolean = false): boolean {
-  return Number.isFinite(amount) && includeZero ? amount >= 0 : amount > 0;
+  return Number.isFinite(amount) && (includeZero ? amount >= 0 : amount > 0);
 }
 
 function addFunds(currencyId: CurrencyId, amount: number, state: WalletState): number {

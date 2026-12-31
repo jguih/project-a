@@ -245,6 +245,8 @@ function applyIncomingDamageToCurrentWave(
       unitsKilled,
       overkill,
       manifestId: manifest.id,
+      enemyId: group.enemy.accronym,
+      zoneId: currentWave.zoneId,
     });
 
     if (isGroupDefeated(group)) {
@@ -252,6 +254,8 @@ function applyIncomingDamageToCurrentWave(
         kind: 'group-defeated',
         groupId: group.id,
         waveId: currentWave.id,
+        enemyId: group.enemy.accronym,
+        zoneId: currentWave.zoneId,
       });
     }
   }
