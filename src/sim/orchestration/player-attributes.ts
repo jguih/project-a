@@ -17,12 +17,18 @@ const BASE_STATS = {
   fullReflectModeDurationMs: 3000,
   /** Duration in MS of the shield's broken state */
   brokenStateDurationMs: 6000,
+
+  // #region Vitals
+  maxHealth: 100,
+  maxShield: 200,
+  // #endregion
 } as const;
 
 export function computePlayerAttributes(
   getModifiers: UpgradeController['getModifiers'],
 ): PlayerAttributes {
   const thornsModifiers = getModifiers('thorns');
+  const maxShieldMod = getModifiers('maxShield');
 
   return {
     thornsRatio: BASE_STATS.thornsRatio,
@@ -34,6 +40,8 @@ export function computePlayerAttributes(
     shieldChargeDrainPerHit: BASE_STATS.shieldChargeDrainPerHit,
     fullReflectModeDurationMs: BASE_STATS.fullReflectModeDurationMs,
     brokenStateDurationMs: BASE_STATS.brokenStateDurationMs,
+    maxHealth: BASE_STATS.maxHealth,
+    maxShield: (BASE_STATS.maxShield + maxShieldMod.flat) * maxShieldMod.mult,
   };
 }
 

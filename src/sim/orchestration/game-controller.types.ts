@@ -1,10 +1,12 @@
 import type { CurrencyId } from '../common/currency';
+import type { PlayerAttributesGetter } from '../common/player-attributes';
 import type { PlayerActionPayload } from '../common/player-input.types';
 import type { EnemyWaveController } from '../enemy-wave.types';
 import type { GameLoopController } from '../loop.types';
 import type { PlayerController } from '../player-controller.type';
 import type { UpgradeId } from '../upgrade.data';
 import type { UpgradeController } from '../upgrade.types';
+import type { VitalsController } from '../vitals.types';
 import type { WalletController } from '../wallet.types';
 
 type UpgradeShopItemSnapshot = Readonly<{
@@ -36,6 +38,8 @@ export type GameControllerParams = {
   enemyWaveController: EnemyWaveController;
   upgradeController: UpgradeController;
   walletController: WalletController;
+  vitalsController: VitalsController;
+  getPlayerAttributes: PlayerAttributesGetter;
   notifyGameStateChange: NotifyGameStateChangeFn;
 };
 

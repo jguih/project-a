@@ -18,6 +18,7 @@ export type ResourcePool = {
   add(amount: number): number;
   /** Decreases resource value. */
   sub(amount: number): number;
+  setMax(amount: number): void;
   getSnapshot(): ResourcePoolSnapshot;
 };
 
@@ -46,6 +47,10 @@ export function createResourcePool({ init }: ResourcePoolArgs): ResourcePool {
     },
     get lastMaxValueDt() {
       return lastMaxValueDt;
+    },
+    setMax(newMax) {
+      if (newMax < 0) return;
+      maxValue = newMax;
     },
     add(amount) {
       if (amount <= 0 || value >= maxValue) return 0;

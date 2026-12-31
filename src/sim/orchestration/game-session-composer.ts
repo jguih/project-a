@@ -1,3 +1,4 @@
+import type { PlayerAttributesGetter } from '../common/player-attributes';
 import { createEnemyWaveController } from '../enemy-wave';
 import { createGameLoopController } from '../loop';
 import { createPlayerController } from '../player-controller';
@@ -24,30 +25,16 @@ export function composeGameSession({
 }: GameSessionParams): GameSession {
   const listeners = new Set<GameStateSnapshotChangeListener>();
 
-  const vitalsController = createVitalsController();
-  const enemyWaveController = createEnemyWaveController();
-
   const upgradeController = createUpgradeController();
-  const getPlayerAttributes = () =>
+  const getPlayerAttributes: PlayerAttributesGetter = () =>
     computePlayerAttributes(upgradeController.getModifiers);
 
+  const vitalsController = createVitalsController({ getPlayerAttributes });
+  const enemyWaveController = createEnemyWaveController();
   const playerController = createPlayerController({
     getPlayerAttributes,
   });
   const walletController = createWalletController();
-
-  const buildGameSnapshot = (): GameStateSnapshot => {
-    const snapshot: GameStateSnapshot = {
-      vitals: vitalsController.getVitalsStateSnapshot(),
-      enemyWave: enemyWaveController.getEnemyWaveStateSnapshot(),
-      player: playerController.getPlayerStateSnapshot(),
-      wallet: walletController.getWalletStateSnapshot(),
-      upgradeShop: gameController.getUpgradeShotSnapshot(),
-      playerAttributes: getPlayerAttributes(),
-    };
-
-    return snapshot;
-  };
 
   const gameLoopController = createGameLoopController({
     requestFrame,
@@ -104,10 +91,25 @@ export function composeGameSession({
     enemyWaveController,
     upgradeController,
     walletController,
+    vitalsController,
+    getPlayerAttributes,
     notifyGameStateChange() {
       publish(buildGameSnapshot());
     },
   });
+
+  const buildGameSnapshot = (): GameStateSnapshot => {
+    const snapshot: GameStateSnapshot = {
+      vitals: vitalsController.getVitalsStateSnapshot(),
+      enemyWave: enemyWaveController.getEnemyWaveStateSnapshot(),
+      player: playerController.getPlayerStateSnapshot(),
+      wallet: walletController.getWalletStateSnapshot(),
+      upgradeShop: gameController.getUpgradeShotSnapshot(),
+      playerAttributes: getPlayerAttributes(),
+    };
+
+    return snapshot;
+  };
 
   let latestSnapshot: GameStateSnapshot = buildGameSnapshot();
 

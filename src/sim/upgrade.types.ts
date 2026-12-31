@@ -13,7 +13,7 @@ export type TotalUpgradeStatModifiers = {
 
 export type UpgradeController = {
   advanceTier: (upgradeId: UpgradeId) => UpgradeTier;
-  getNextTier: (upgradeId: UpgradeId) => UpgradeTier;
+  getNextTier: (upgradeId: UpgradeId) => UpgradeTier | null;
   getBoughtTier: (upgradeId: UpgradeId) => number;
   getModifiers: (stat: UpgradeStat) => TotalUpgradeStatModifiers;
 };

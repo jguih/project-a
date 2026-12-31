@@ -2,11 +2,16 @@ import type {
   ResolvedDamageManifest,
   ResolvedDamageManifestId,
 } from './common/damage-manifest.types';
+import type {
+  PlayerAttributes,
+  PlayerAttributesGetter,
+} from './common/player-attributes';
 import { createResourcePool } from './common/resource-pool';
 import { buildQueue } from './data-structure/queue';
 import {
   type CreateVitalsControllerParams,
-  type InitVitalsState,
+  type MaxVitalsMode,
+  type MaxVitalsUpdate,
   type VitalsCombatEffect,
   type VitalsCombatEvent,
   type VitalsController,
@@ -17,16 +22,13 @@ import {
 
 type VitalsStateContext = {
   state: VitalsState;
+  getPlayerAttributes: PlayerAttributesGetter;
 };
 
 //#region static system vitals params
 
 const VITALS_CONFIG = {
   maxRecentDamageEvents: 20,
-  baseHp: 100,
-  baseMaxHp: 100,
-  baseShield: 200,
-  baseMaxShield: 200,
 } as const;
 
 //#endregion
@@ -39,28 +41,29 @@ function shouldIgnoreManifest(manifest: ResolvedDamageManifest): boolean {
 
 //#endregion
 
-function createVitalsState(init?: InitVitalsState): VitalsState {
+function createVitalsState(playerAttributes: PlayerAttributes): VitalsState {
   return {
     shield: createResourcePool({
-      init: init
-        ? init.shield
-        : { value: VITALS_CONFIG.baseShield, maxValue: VITALS_CONFIG.baseMaxShield },
+      init: { value: playerAttributes.maxShield, maxValue: playerAttributes.maxShield },
     }),
     hp: createResourcePool({
-      init: init
-        ? init.hp
-        : { value: VITALS_CONFIG.baseHp, maxValue: VITALS_CONFIG.baseMaxHp },
+      init: {
+        value: playerAttributes.maxHealth,
+        maxValue: playerAttributes.maxHealth,
+      },
     }),
     recentDamageEvents: buildQueue(),
   };
 }
 
-function resetVitalsState({ state }: VitalsStateContext) {
+function resetVitalsState({ state, getPlayerAttributes }: VitalsStateContext) {
+  const playerAttributes = getPlayerAttributes();
+
   state.shield = createResourcePool({
-    init: { value: VITALS_CONFIG.baseShield, maxValue: VITALS_CONFIG.baseMaxShield },
+    init: { value: playerAttributes.maxShield, maxValue: playerAttributes.maxShield },
   });
   state.hp = createResourcePool({
-    init: { value: VITALS_CONFIG.baseHp, maxValue: VITALS_CONFIG.baseMaxHp },
+    init: { value: playerAttributes.maxHealth, maxValue: playerAttributes.maxHealth },
   });
 }
 
@@ -170,12 +173,40 @@ function applyEffects(effects: VitalsCombatEffect[], ctx: VitalsStateContext) {
   }
 }
 
-export function createVitalsController(
-  params: CreateVitalsControllerParams = {},
-): VitalsController {
-  const state = createVitalsState(params.initialState);
+function setMaxVitals(
+  newMaxVitals: MaxVitalsUpdate,
+  mode: MaxVitalsMode,
+  { state }: VitalsStateContext,
+) {
+  switch (mode) {
+    case 'grant-delta': {
+      const shieldDt = newMaxVitals.maxShield - state.shield.maxValue;
+      state.shield.setMax(newMaxVitals.maxShield);
+      state.shield.add(shieldDt);
+
+      const hpDt = newMaxVitals.maxHp - state.hp.value;
+      state.hp.setMax(newMaxVitals.maxHp);
+      state.hp.add(hpDt);
+      break;
+    }
+    case 'refill': {
+      state.shield.setMax(newMaxVitals.maxShield);
+      state.shield.add(newMaxVitals.maxShield);
+
+      state.hp.setMax(newMaxVitals.maxHp);
+      state.hp.add(newMaxVitals.maxHp);
+      break;
+    }
+  }
+}
+
+export function createVitalsController({
+  getPlayerAttributes,
+}: CreateVitalsControllerParams): VitalsController {
+  const state = createVitalsState(getPlayerAttributes());
   const ctx: VitalsStateContext = {
     state,
+    getPlayerAttributes,
   };
 
   return {
@@ -186,5 +217,6 @@ export function createVitalsController(
     reset: () => resetVitalsState(ctx),
     isAlive: () => state.hp.value > 0,
     applyEffects: (effects) => applyEffects(effects, ctx),
+    setMaxVitals: (newMaxVitals, mode) => setMaxVitals(newMaxVitals, mode, ctx),
   };
 }

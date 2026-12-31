@@ -1,10 +1,10 @@
-import type { PlayerAttributes } from './common/player-attributes';
 import type {
   PlayerActionPayload,
   PlayerInputEvent,
 } from './common/player-input.types';
 import type { ResourcePool, ResourcePoolSnapshot } from './common/resource-pool';
 import type { Queue } from './data-structure/queue.types';
+import type { PlayerAttributesGetter } from './orchestration/game-session-composer.types';
 
 // #region Combat Event and Effect
 
@@ -39,7 +39,7 @@ export type PlayerStateSnapshot = Readonly<{
 }>;
 
 export type PlayerControllerParams = {
-  getPlayerAttributes: () => PlayerAttributes;
+  getPlayerAttributes: PlayerAttributesGetter;
 };
 
 export type PlayerController = {

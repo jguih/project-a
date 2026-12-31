@@ -8,4 +8,8 @@ export type PlayerAttributes = Readonly<{
   shieldChargeDrainPerHit: number;
   fullReflectModeDurationMs: number;
   brokenStateDurationMs: number;
+  maxHealth: number;
+  maxShield: number;
 }>;
+
+export type PlayerAttributesGetter = () => PlayerAttributes;

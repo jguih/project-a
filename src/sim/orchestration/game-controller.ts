@@ -4,6 +4,7 @@ import {
   type UpgradeId,
   type UpgradeTier,
 } from '../upgrade.data';
+import type { MaxVitalsMode, MaxVitalsUpdate } from '../vitals.types';
 import type {
   GameController,
   GameControllerContext,
@@ -19,7 +20,7 @@ function createGameControllerState(): GameControllerState {
   };
 }
 
-function resolveUnlocks({ state, enemyWaveController }: GameControllerContext) {
+function evaluateUnlocks({ state, enemyWaveController }: GameControllerContext) {
   for (const key of Object.keys(UPGRADES)) {
     const upgradeId = key as UpgradeId;
     const condition = UPGRADE_UNLOCK_CONDITIONS[upgradeId];
@@ -85,16 +86,51 @@ function getUpgradeShopSnapshot(ctx: GameControllerContext): UpgradeShopSnapshot
     });
   }
 
-  resolveUnlocks(ctx);
+  evaluateUnlocks(ctx);
 
   return shop;
 }
 
-function buyUpgrade(
-  upgradeId: UpgradeId,
-  { upgradeController }: GameControllerContext,
-) {
+function syncVitalsFromUpgrades(
+  mode: MaxVitalsMode,
+  { vitalsController, getPlayerAttributes }: GameControllerContext,
+): void {
+  const playerAttributes = getPlayerAttributes();
+  const newMaxVitals: MaxVitalsUpdate = {
+    maxHp: playerAttributes.maxHealth,
+    maxShield: playerAttributes.maxShield,
+  };
+  vitalsController.setMaxVitals(newMaxVitals, mode);
+}
+
+function buyUpgrade(upgradeId: UpgradeId, ctx: GameControllerContext) {
+  const { upgradeController, walletController, notifyGameStateChange, state } = ctx;
+
+  if (!state.unlockedUpgrades.has(upgradeId)) {
+    return { ok: false, reason: 'locked' };
+  }
+
+  const nextTier = upgradeController.getNextTier(upgradeId);
+  if (nextTier === null) {
+    return { ok: false, reason: 'maxed' };
+  }
+
+  const paid = walletController.remove(
+    nextTier.price.currencyId,
+    nextTier.price.amount,
+  );
+  if (!paid) {
+    return { ok: false, reason: 'insufficient-funds' };
+  }
+
   upgradeController.advanceTier(upgradeId);
+
+  if (UPGRADES[upgradeId].stat === 'maxShield') {
+    syncVitalsFromUpgrades('grant-delta', ctx);
+  }
+
+  evaluateUnlocks(ctx);
+  notifyGameStateChange();
 }
 
 export function createGameController(params: GameControllerParams): GameController {
@@ -107,7 +143,7 @@ export function createGameController(params: GameControllerParams): GameControll
 
   return {
     startSimulation() {
-      resolveUnlocks(ctx);
+      evaluateUnlocks(ctx);
       loadEnemiesForAllZones({ enemyWaveController });
       gameLoopController.start();
     },

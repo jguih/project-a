@@ -36,6 +36,8 @@
     shieldChargeDrainPerHit: { label: 'Charge Drain per Hit', kind: 'flat' },
     fullReflectModeDurationMs: { label: 'Full Reflect Duration', kind: 'duration' },
     brokenStateDurationMs: { label: 'Broken State Duration', kind: 'duration' },
+    maxHealth: { label: 'Max Health', kind: 'flat' },
+    maxShield: { label: 'Max Shield', kind: 'flat' },
   } as const satisfies Record<keyof PlayerAttributes, AttributeDisplay>;
 
   const attributeKeys = Object.keys(ATTRIBUTE_DISPLAY) as Array<keyof PlayerAttributes>;
@@ -159,7 +161,7 @@
 
   .attributes-list {
     margin: 0;
-    padding: var(--spacing-md) 0 0;
+    padding: var(--spacing-sm) var(--spacing-md);
     border-top: 1px solid var(--on-bg-border);
     display: flex;
     flex-direction: column;
