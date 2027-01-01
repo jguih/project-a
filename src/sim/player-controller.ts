@@ -18,6 +18,11 @@ type PlayerStateContext = {
 
 // #region Rules
 
+const PLAYER_STATE_CONFIG = {
+  /** Amount of time to wait before another charge can be drained */
+  maxDrainShieldChargePerDurationMs: 1000,
+} as const;
+
 function resetShieldCharges(state: PlayerState) {
   state.reflectCharge.sub(state.reflectCharge.value);
 }
@@ -54,7 +59,14 @@ function stepFullReflectShield(state: PlayerState, dtMs: number): void {
   }
 }
 
-function stepWholeShield({ state, playerAttributes }: PlayerStateContext): void {
+function stepWholeShield(
+  dtMs: number,
+  { state, playerAttributes }: PlayerStateContext,
+): void {
+  if (state.drainCooldownMs > 0) {
+    state.drainCooldownMs = Math.max(0, state.drainCooldownMs - dtMs);
+  }
+
   if (state.reflectCharge.value < state.reflectCharge.maxValue) return;
 
   state.shieldState = 'full-reflect';
@@ -74,7 +86,7 @@ function handleShieldStateTransitions(
       stepFullReflectShield(state, dtMs);
       return null;
     case 'whole':
-      stepWholeShield(ctx);
+      stepWholeShield(dtMs, ctx);
       return null;
   }
 }
@@ -87,6 +99,7 @@ function createPlayerState(): PlayerState {
     shieldState: 'whole',
     brokenStateTimerMs: 0,
     inputQueue: buildQueue(),
+    drainCooldownMs: 0,
   };
 }
 
@@ -147,8 +160,13 @@ function applyEffects(
   const { state } = ctx;
 
   for (const effect of effects) {
-    if (effect.kind === 'drain-reflect-charge' && !isInFullReflectMode(state)) {
+    if (
+      effect.kind === 'drain-reflect-charge' &&
+      !isInFullReflectMode(state) &&
+      state.drainCooldownMs <= 0
+    ) {
       state.reflectCharge.sub(effect.amount);
+      state.drainCooldownMs = PLAYER_STATE_CONFIG.maxDrainShieldChargePerDurationMs;
       continue;
     }
 

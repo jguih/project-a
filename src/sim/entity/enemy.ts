@@ -26,3 +26,5 @@ export const ENEMY = {
     attackFrequencyMs: 750,
   },
 } as const satisfies Record<Enemy['accronym'], Enemy>;
+
+export type EnemyId = keyof typeof ENEMY;

@@ -4,7 +4,7 @@ import type {
   ResolvedDamageManifest,
 } from './common/damage-manifest.types'; // Note: verify 'damange' spelling if your file is 'damage-manifest.types'
 import type { ResourcePool, ResourcePoolSnapshot } from './common/resource-pool';
-import type { Enemy } from './entity/enemy';
+import type { Enemy, EnemyId } from './entity/enemy';
 
 // #region Combat Event and Effect
 
@@ -15,7 +15,7 @@ export type EnemyWaveCombatEvent =
       waveId: string;
       groupId: string;
       zoneId: ZoneId;
-      enemyId: Enemy['accronym'];
+      enemyId: EnemyId;
       hpDelta: number;
       overkill: number;
       unitsKilled: number;
@@ -25,7 +25,7 @@ export type EnemyWaveCombatEvent =
       waveId: string;
       groupId: string;
       zoneId: ZoneId;
-      enemyId: Enemy['accronym'];
+      enemyId: EnemyId;
     }>;
 
 export type EnemyWaveCombatEffect =
