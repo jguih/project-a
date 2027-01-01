@@ -44,3 +44,10 @@ export function parseAsciiArt(
     height: paddedLines.length,
   };
 }
+
+export function parseAsciiFrames(raw: string) {
+  let content = normalizeLineEndings(raw);
+  content = stripSingleTrailingEof(content);
+
+  console.log(raw);
+}

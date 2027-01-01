@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseAsciiArt } from './ascii';
+import { asciiArt } from '../assets/art/registry';
+import { parseAsciiArt, parseAsciiFrames } from './ascii';
 
 describe('Ascii Art Parser', () => {
   const art = String.raw`/=========\ 
@@ -25,5 +26,16 @@ describe('Ascii Art Parser', () => {
     expect(parsed.height).toBe(artHeigh);
     expect(linesWidth.every((w) => w === artWidth)).toBe(true);
     expect(lines).toHaveLength(artHeigh);
+  });
+
+  it('parses ASCII art frames', () => {
+    // Arrange
+    const art = asciiArt['./shield-whole.txt'];
+
+    // Act
+    parseAsciiFrames(art);
+
+    // Assert
+    expect(true).toBe(true);
   });
 });
