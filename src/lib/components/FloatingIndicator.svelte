@@ -1,12 +1,25 @@
 <script lang="ts">
+  import type { HTMLAttributes } from 'svelte/elements';
+
   type FloatingIndicatorProps = {
     text: string | number;
-  };
+    type?: 'shield' | 'health' | 'default';
+  } & HTMLAttributes<HTMLSpanElement>;
 
-  const { text }: FloatingIndicatorProps = $props();
+  const { text, type = 'default', ...props }: FloatingIndicatorProps = $props();
 </script>
 
-<span class="floating-indicator">{text}</span>
+<span
+  {...props}
+  class={[
+    'floating-indicator',
+    type === 'shield' && 'shield',
+    type === 'health' && 'health',
+    props.class,
+  ]}
+>
+  {text}
+</span>
 
 <style>
   .floating-indicator {
@@ -18,6 +31,14 @@
     offset-path: path('M 0 0 Q 10 -12, 25 5');
     offset-rotate: 0deg;
     animation: floating-indicator-jump 600ms ease-out forwards;
+  }
+
+  .shield {
+    color: var(--shield);
+  }
+
+  .health {
+    color: var(--health);
   }
 
   @keyframes floating-indicator-jump {

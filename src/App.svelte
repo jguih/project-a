@@ -3,9 +3,9 @@
   import AsciiBar from './lib/components/AsciiBar.svelte';
   import Card from './lib/components/Card.svelte';
   import EnemyWave from './lib/components/EnemyWave.svelte';
-  import FloatingIndicator from './lib/components/FloatingIndicator.svelte';
   import GameStateDebugger from './lib/components/GameStateDebugger.svelte';
   import Shield from './lib/components/Shield.svelte';
+  import ShieldFloatingIndicators from './lib/components/ShieldFloatingIndicators.svelte';
   import UpgradeShop from './lib/components/UpgradeShop.svelte';
   import { composeGameSession } from './sim/orchestration/game-session-composer';
   import type { GameStateSnapshot } from './sim/orchestration/game-session-composer.types';
@@ -96,38 +96,38 @@
             <span>[ SHIELD ]</span>
           {/snippet}
           <div class="shield-section">
-            <div>
-              <p class="text-truncate">[$S] {gameState.wallet.shards}</p>
-              <p class="text-truncate">
-                [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
-                {#each vitalsDamageEvents.toShield as damageEvent (damageEvent.key)}
-                  <FloatingIndicator text={damageEvent.resolvedAmount} />
-                {/each}
-              </p>
-              <p class="text-truncate">
-                [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
-                {#each vitalsDamageEvents.toHp as damageEvent (damageEvent.key)}
-                  <FloatingIndicator text={damageEvent.resolvedAmount} />
-                {/each}
-              </p>
-            </div>
+            <p class="text-truncate">[$S] {gameState.wallet.shards}</p>
 
-            <div class="shield-frame">
-              <Shield
-                onClick={() => handleOnClickShield()}
-                state={gameState.player.shieldState}
-              />
-              <div class="shield-charge">
+            <div class="vitals-and-shield-frame">
+              <div class="vitals">
                 <p class="text-truncate">
-                  <AsciiBar
-                    value={gameState.player.reflectCharge.value}
-                    max={gameState.player.reflectCharge.maxValue}
-                    width={gameState.player.reflectCharge.maxValue}
-                    prefix=""
-                    suffix=""
-                  />
+                  [SH] {gameState.vitals.shield}/{gameState.vitals.maxShield}
                 </p>
-                <p class="text-truncate">[SC]</p>
+                <p class="text-truncate">
+                  [HP] {gameState.vitals.hp}/{gameState.vitals.maxHp}
+                </p>
+                <ShieldFloatingIndicators
+                  damageEvents={gameState.vitals.recentDamageEvents.nodes}
+                />
+              </div>
+
+              <div class="shield-frame">
+                <Shield
+                  onClick={() => handleOnClickShield()}
+                  state={gameState.player.shieldState}
+                />
+                <div class="shield-charge">
+                  <p class="text-truncate">
+                    <AsciiBar
+                      value={gameState.player.reflectCharge.value}
+                      max={gameState.player.reflectCharge.maxValue}
+                      width={gameState.player.reflectCharge.maxValue}
+                      prefix=""
+                      suffix=""
+                    />
+                  </p>
+                  <p class="text-truncate">[SC]</p>
+                </div>
               </div>
             </div>
           </div>
@@ -205,6 +205,16 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+  }
+
+  .vitals {
+    position: relative;
+    inset: 0;
+  }
+
+  .vitals-and-shield-frame {
+    border-top: 1px solid var(--on-bg-border);
+    padding-top: var(--spacing-lg);
   }
 
   .shield-frame {

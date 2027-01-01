@@ -26,12 +26,6 @@ export const ZONES = {
         { amount: 2, enemy: ENEMY.ZMB },
         { amount: 2, enemy: ENEMY.SKL },
       ],
-    ],
-  },
-  zone2: {
-    order: 1,
-    name: 'Zone 2',
-    enemies: [
       [
         { amount: 3, enemy: ENEMY.ZMB },
         { amount: 2, enemy: ENEMY.SKL },
@@ -55,9 +49,9 @@ export const ZONES = {
       ],
     ],
   },
-  zone3: {
-    order: 2,
-    name: 'Zone 3',
+  zone2: {
+    order: 1,
+    name: 'Zone 2',
     enemies: [
       [{ amount: 16, enemy: ENEMY.SKL }],
       [{ amount: 19, enemy: ENEMY.SKL }],

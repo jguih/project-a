@@ -30,27 +30,30 @@
 
   --z-floating-indicators: 100;
 
-  /* #region Typhography */
+  /* #region TYPHOGRAPHY */
   --font-size-sm: clamp(10px, 0.8vw, 13px);
   --font-size-md: clamp(12px, 1vw, 16px);
   --font-size-lg: clamp(15px, 1.4vw, 22px);
-  /* #endregion*/
+  /* #endregion TYPHOGRAPHY */
 
   /* #region COLOR PALETTE */
-  --blue-13: hsl(217, 85%, 13%);
-  --blue-15: hsl(217, 85%, 15%);
-  --blue-20: hsl(217, 100%, 20%);
-  --blue-25: hsl(217, 100%, 25%);
-  --blue-30: hsl(217, 100%, 30%);
-  --blue-90: hsl(217, 90%, 90%);
+  --blue-13: hsl(199, 85%, 13%);
+  --blue-15: hsl(199, 85%, 15%);
+  --blue-20: hsl(199, 100%, 20%);
+  --blue-25: hsl(199, 100%, 25%);
+  --blue-30: hsl(199, 95%, 30%);
+  --blue-40: hsl(199, 90%, 40%);
+  --blue-90: hsl(199, 90%, 90%);
+
+  --green-30: hsl(130, 90%, 30%);
 
   --grey-30: hsl(0, 0%, 30%);
 
   --white: hsl(0, 0%, 95%);
-  /* #endregion */
+  /* #endregion COLOR PALETTE */
 
   /* #region SEMANTIC COLORS */
-  --bg: var(--blue-13);
+  --bg: hsl(0, 0%, 5%);
   --on-bg: var(--white);
   --on-bg-border: var(--blue-30);
 
@@ -61,7 +64,10 @@
 
   --backdrop-background-color: hsl(0, 0%, 2%);
   --backdrop-background-opacity: 95%;
-  /* #endregion */
+
+  --shield: var(--blue-40);
+  --health: var(--green-30);
+  /* #endregion SEMANTIC COLORS */
 
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;

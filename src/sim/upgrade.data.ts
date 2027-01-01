@@ -79,6 +79,6 @@ export const UPGRADE_UNLOCK_CONDITIONS = {
   },
   shieldChargeOnKill: {
     kind: 'zone-reached',
-    zoneId: 'zone3',
+    zoneId: 'zone2',
   },
 } as const satisfies Record<UpgradeId, UnlockCondition>;
