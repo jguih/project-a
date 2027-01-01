@@ -67,6 +67,9 @@
 
   --shield: var(--blue-40);
   --health: var(--green-30);
+
+  --btn-bg: transparent;
+  --btn-hover-bg: hsl(0, 0%, 10%);
   /* #endregion SEMANTIC COLORS */
 
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

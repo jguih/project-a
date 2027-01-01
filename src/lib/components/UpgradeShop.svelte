@@ -4,6 +4,7 @@
   import type { PlayerAttributes } from '../../sim/common/player-attributes';
   import type { UpgradeShopSnapshot } from '../../sim/orchestration/game-controller.types';
   import type { UpgradeId } from '../../sim/upgrade.data';
+  import Button from './Button.svelte';
   import Card from './Card.svelte';
   import Shield from './Shield.svelte';
 
@@ -40,7 +41,34 @@
     maxShield: { label: 'Max Shield', kind: 'flat' },
   } as const satisfies Record<keyof PlayerAttributes, AttributeDisplay>;
 
-  const attributeKeys = Object.keys(ATTRIBUTE_DISPLAY) as Array<keyof PlayerAttributes>;
+  const ATTRIBUTE_GROUPS = [
+    {
+      title: 'THORNS',
+      keys: [
+        'thornsFlat',
+        'thornsMult',
+        'thornsRatio',
+        'reflectChargeBonusRatio',
+        'fullReflectModifier',
+      ],
+    },
+    {
+      title: 'SHIELD & TIMING',
+      keys: [
+        'shieldChargePerClick',
+        'shieldChargeDrainPerHit',
+        'fullReflectModeDurationMs',
+        'brokenStateDurationMs',
+      ],
+    },
+    {
+      title: 'VITALS',
+      keys: ['maxHealth', 'maxShield'],
+    },
+  ] as const satisfies ReadonlyArray<{
+    title: string;
+    keys: ReadonlyArray<keyof PlayerAttributes>;
+  }>;
 
   function formatNumber(n: number): string {
     return String(Number(n.toFixed(3)) || 0);
@@ -57,12 +85,14 @@
     }
   }
 
-  const attributeRows = $derived(
-    attributeKeys.map((key) => ({
-      key,
-      label: ATTRIBUTE_DISPLAY[key].label,
-      raw: playerAttributes[key],
-      value: formatAttributeValue(key, playerAttributes[key]),
+  const attributeGroups = $derived(
+    ATTRIBUTE_GROUPS.map((group) => ({
+      title: group.title,
+      rows: group.keys.map((key) => ({
+        key,
+        label: ATTRIBUTE_DISPLAY[key].label,
+        value: formatAttributeValue(key, playerAttributes[key]),
+      })),
     })),
   );
 </script>
@@ -70,51 +100,72 @@
 <dialog bind:this={dialog} closedby={'any'}>
   <Card fullHeight fullWidth>
     {#snippet label()}
-      <span>[ UPGRADES ]</span>
+      <span>[ STATS & UPGRADES ]</span>
     {/snippet}
     <div class="upgrades-grid">
-      <section class="player-stats">
-        <div class="shield-frame">
-          <Shield state="whole" />
-        </div>
-        <dl class="attributes-list">
-          {#each attributeRows as row (row.key)}
-            <div class="attribute-row">
-              <dt>{row.label}:</dt>
-              <dd>
-                <span class="attribute-value">
-                  {row.value}
-                </span>
-              </dd>
-            </div>
-          {/each}
-        </dl>
-      </section>
-      <section>
-        <ol class="upgrades-list">
-          {#each snapshot as upgrade (upgrade.id)}
-            <li
-              in:slide={{ duration: 250, easing: cubicOut }}
-              out:slide={{ duration: 200, easing: cubicOut }}
-            >
-              <button
-                disabled={upgrade.status !== 'affordable'}
-                onclick={() => onBuyUpgrade(upgrade.id)}
-                class="upgrade-item-btn"
+      <Card>
+        {#snippet label()}
+          <span>[ STATS ]</span>
+        {/snippet}
+        <section class="player-stats">
+          <div class="shield-frame">
+            <Shield state="whole" />
+          </div>
+
+          <div class="attributes-groups">
+            {#each attributeGroups as group (group.title)}
+              <div class="attribute-group">
+                <h3 class="group-title">{group.title}</h3>
+                <dl class="attributes-list">
+                  {#each group.rows as row (row.key)}
+                    <Button>
+                      <div class="attribute-row">
+                        <dt>{row.label}:</dt>
+                        <dd>
+                          <span class="attribute-value">{row.value}</span>
+                        </dd>
+                      </div>
+                    </Button>
+                  {/each}
+                </dl>
+              </div>
+            {/each}
+          </div>
+        </section>
+      </Card>
+
+      <Card>
+        {#snippet label()}
+          <span>[ UPGRADES ]</span>
+        {/snippet}
+        <section class="upgrades">
+          <ol class="upgrades-list">
+            {#each snapshot as upgrade (upgrade.id)}
+              <li
+                in:slide={{ duration: 250, easing: cubicOut }}
+                out:slide={{ duration: 200, easing: cubicOut }}
               >
-                [{upgrade.accronym}] {upgrade.id} T({upgrade.boughtTier}/{upgrade.maxTier})
-                <span>
-                  {#if upgrade.status === 'maxed'}
-                    maxed
-                  {:else}
-                    {upgrade.price.amount} $S
-                  {/if}
-                </span>
-              </button>
-            </li>
-          {/each}
-        </ol>
-      </section>
+                <Button
+                  disabled={upgrade.status !== 'affordable'}
+                  onclick={() => onBuyUpgrade(upgrade.id)}
+                  fullWidth
+                >
+                  <p class="upgrade-content">
+                    [{upgrade.accronym}] {upgrade.id} T({upgrade.boughtTier}/{upgrade.maxTier})
+                    <span>
+                      {#if upgrade.status === 'maxed'}
+                        maxed
+                      {:else}
+                        {upgrade.price.amount} $S
+                      {/if}
+                    </span>
+                  </p>
+                </Button>
+              </li>
+            {/each}
+          </ol>
+        </section>
+      </Card>
     </div>
   </Card>
 </dialog>
@@ -126,6 +177,7 @@
 
     width: 80dvw;
     height: 80dvh;
+    overflow-y: hidden;
 
     background-color: transparent;
     color: var(--on-bg-1);
@@ -145,6 +197,7 @@
     grid-template-columns: clamp(320px, 30vw, 400px) 1fr;
     gap: var(--spacing-lg);
     height: 100%;
+    overflow-y: hidden;
   }
 
   .player-stats {
@@ -154,9 +207,27 @@
     overflow-y: auto;
   }
 
+  .player-stats,
+  .upgrades {
+    padding: var(--spacing-md) var(--spacing-lg);
+  }
+
   .shield-frame {
     margin: 0 auto;
     width: fit-content;
+  }
+
+  .attributes-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding-top: var(--spacing-sm);
+  }
+
+  .group-title {
+    margin: 0 0 var(--spacing-sm);
+    font-size: var(--font-size-md);
+    opacity: 0.6;
   }
 
   .attributes-list {
@@ -165,7 +236,6 @@
     border-top: 1px solid var(--on-bg-border);
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-sm);
     font-size: var(--font-size-md);
   }
 
@@ -199,12 +269,8 @@
     gap: var(--spacing-sm);
   }
 
-  .upgrade-item-btn {
+  .upgrade-content {
     width: 100%;
-    background-color: transparent;
-    text-align: left;
-    padding: var(--spacing-md) var(--spacing-lg);
-
-    color: inherit;
+    text-align: start;
   }
 </style>

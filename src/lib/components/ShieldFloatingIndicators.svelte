@@ -10,7 +10,7 @@
   const { damageEvents }: ShieldFloatingIndicatorsProps = $props();
 </script>
 
-<div class={['damage-events-frame']}>
+<div class="damage-events-frame">
   {#each damageEvents as damageEvent (damageEvent.id)}
     <FloatingIndicator
       text={damageEvent.data.resolvedAmount}
@@ -22,11 +22,19 @@
 <style>
   .damage-events-frame {
     position: absolute;
-    max-width: 0;
-    max-height: 0;
-    left: 100px;
-    top: 10px;
+    left: 120px;
+    bottom: -5px;
+    height: 5ch;
+    overflow: hidden;
 
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
+    z-index: var(--z-floating-indicators);
+
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    pointer-events: none;
+    user-select: none;
   }
 </style>

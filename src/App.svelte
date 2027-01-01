@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import AsciiBar from './lib/components/AsciiBar.svelte';
+  import Button from './lib/components/Button.svelte';
   import Card from './lib/components/Card.svelte';
   import EnemyWave from './lib/components/EnemyWave.svelte';
   import GameStateDebugger from './lib/components/GameStateDebugger.svelte';
@@ -80,12 +81,10 @@
       <div></div>
       <ul class="action-btn-list">
         <li>
-          <button class="action-btn" onclick={() => openUpgradeShop()}>
-            [U] Upgrades
-          </button>
+          <Button onclick={() => openUpgradeShop()}>[U] Upgrades</Button>
         </li>
         <li>
-          <button class="action-btn"> [ESC] Pause </button>
+          <Button>[ESC] Pause</Button>
         </li>
       </ul>
     </section>
@@ -156,21 +155,12 @@
     justify-content: space-between;
   }
 
-  .action-btn {
-    width: 100%;
-    background-color: transparent;
-    text-align: left;
-    padding: var(--spacing-md) var(--spacing-lg);
-
-    color: inherit;
-  }
-
   .action-btn-list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
-    gap: var(--spacing-sm);
+    gap: var(--spacing-lg);
   }
 
   .debug-panel {
