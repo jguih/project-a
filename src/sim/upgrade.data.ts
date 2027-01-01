@@ -1,7 +1,7 @@
 import type { CurrencyId } from './common/currency';
 import type { UnlockCondition } from './common/unlock-condition';
 
-export type UpgradeStat = 'maxShield' | 'thorns';
+export type UpgradeStat = 'maxShield' | 'thorns' | 'shieldChargeOnKill';
 
 export type UpgradeTier = {
   price: {
@@ -60,6 +60,12 @@ export const UPGRADES = {
       { price: { currencyId: 'shards', amount: 420 }, mult: 1.65, flat: 6 },
     ],
   },
+  shieldChargeOnKill: {
+    name: 'Shield Charge on Kill',
+    accronym: 'SCK',
+    stat: 'shieldChargeOnKill',
+    tiers: [{ price: { currencyId: 'shards', amount: 1500 }, flat: 1 }],
+  },
 } as const satisfies Record<string, UpgradeDefinition>;
 
 export type UpgradeId = keyof typeof UPGRADES;
@@ -70,5 +76,9 @@ export const UPGRADE_UNLOCK_CONDITIONS = {
   },
   thorns: {
     kind: 'none',
+  },
+  shieldChargeOnKill: {
+    kind: 'zone-reached',
+    zoneId: 'zone3',
   },
 } as const satisfies Record<UpgradeId, UnlockCondition>;

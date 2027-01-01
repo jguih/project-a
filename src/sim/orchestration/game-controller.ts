@@ -1,3 +1,4 @@
+import { ZONES } from '../areas/zone';
 import {
   UPGRADE_UNLOCK_CONDITIONS,
   UPGRADES,
@@ -30,15 +31,15 @@ function evaluateUnlocks({ state, enemyWaveController }: GameControllerContext) 
         state.unlockedUpgrades.add(upgradeId);
         break;
       }
-      // case 'zone-reached': {
-      //   const maxZoneIdReached = enemyWaveController.getMaxZoneReached();
-      //   const maxZoneReached = ZONES[maxZoneIdReached];
-      //   const conditionZone = ZONES[condition.zoneId];
-      //   if (conditionZone.order <= maxZoneReached.order) {
-      //     state.unlockedUpgrades.add(upgradeId);
-      //   }
-      //   break;
-      // }
+      case 'zone-reached': {
+        const maxZoneIdReached = enemyWaveController.getMaxZoneReached();
+        const maxZoneReached = ZONES[maxZoneIdReached];
+        const conditionZone = ZONES[condition.zoneId];
+        if (conditionZone.order <= maxZoneReached.order) {
+          state.unlockedUpgrades.add(upgradeId);
+        }
+        break;
+      }
       default: {
         break;
       }

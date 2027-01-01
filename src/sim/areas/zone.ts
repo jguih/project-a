@@ -55,6 +55,15 @@ export const ZONES = {
       ],
     ],
   },
+  zone3: {
+    order: 2,
+    name: 'Zone 3',
+    enemies: [
+      [{ amount: 16, enemy: ENEMY.SKL }],
+      [{ amount: 19, enemy: ENEMY.SKL }],
+      [{ amount: 23, enemy: ENEMY.SKL }],
+    ],
+  },
 } as const satisfies Record<string, ZoneDefinition>;
 
 export type ZoneId = keyof typeof ZONES;
