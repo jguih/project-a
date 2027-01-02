@@ -1,7 +1,7 @@
 import type { CurrencyId } from './common/currency';
 import type { UnlockCondition } from './common/unlock-condition';
 
-export type UpgradeStat = 'maxShield' | 'thorns' | 'shieldChargeOnKill';
+export type UpgradeStat = 'maxShield' | 'thorns' | 'passiveShieldCargeGain';
 
 export type UpgradeTier = {
   price: {
@@ -60,11 +60,15 @@ export const UPGRADES = {
       { price: { currencyId: 'shards', amount: 420 }, mult: 1.65, flat: 6 },
     ],
   },
-  shieldChargeOnKill: {
-    name: 'Shield Charge on Kill',
-    accronym: 'SCK',
-    stat: 'shieldChargeOnKill',
-    tiers: [{ price: { currencyId: 'shards', amount: 1500 }, flat: 1 }],
+  passiveShieldCharge: {
+    name: 'Passive Shield Charge Gain',
+    accronym: 'PSC',
+    stat: 'passiveShieldCargeGain',
+    tiers: [
+      { price: { currencyId: 'shards', amount: 1500 }, flat: 0.5 },
+      { price: { currencyId: 'shards', amount: 2500 }, flat: 1 },
+      { price: { currencyId: 'shards', amount: 4000 }, flat: 1.5 },
+    ],
   },
 } as const satisfies Record<string, UpgradeDefinition>;
 
@@ -77,7 +81,7 @@ export const UPGRADE_UNLOCK_CONDITIONS = {
   thorns: {
     kind: 'none',
   },
-  shieldChargeOnKill: {
+  passiveShieldCharge: {
     kind: 'zone-reached',
     zoneId: 'zone2',
   },

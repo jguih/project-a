@@ -20,11 +20,12 @@ type PlayerStateContext = {
 
 const PLAYER_STATE_CONFIG = {
   /** Amount of time to wait before another charge can be drained */
-  maxDrainShieldChargePerDurationMs: 1000,
+  drainShieldChargeCooldownMs: 1000,
+  passiveShieldChargeCooldownMs: 1000,
 } as const;
 
 function resetShieldCharges(state: PlayerState) {
-  state.reflectCharge.sub(state.reflectCharge.value);
+  state.shieldCharge.sub(state.shieldCharge.value);
 }
 
 const isInFullReflectMode = (state: PlayerState) =>
@@ -63,11 +64,25 @@ function stepWholeShield(
   dtMs: number,
   { state, playerAttributes }: PlayerStateContext,
 ): void {
-  if (state.drainCooldownMs > 0) {
-    state.drainCooldownMs = Math.max(0, state.drainCooldownMs - dtMs);
+  if (state.drainShieldChargeCooldownMs > 0) {
+    state.drainShieldChargeCooldownMs = Math.max(
+      0,
+      state.drainShieldChargeCooldownMs - dtMs,
+    );
   }
 
-  if (state.reflectCharge.value < state.reflectCharge.maxValue) return;
+  if (state.passiveShieldChargeCooldownMs > 0) {
+    state.passiveShieldChargeCooldownMs = Math.max(
+      0,
+      state.passiveShieldChargeCooldownMs - dtMs,
+    );
+  } else {
+    state.shieldCharge.add(playerAttributes.passiveShieldChargeGain);
+    state.passiveShieldChargeCooldownMs =
+      PLAYER_STATE_CONFIG.passiveShieldChargeCooldownMs;
+  }
+
+  if (state.shieldCharge.value < state.shieldCharge.maxValue) return;
 
   state.shieldState = 'full-reflect';
   state.fullReflectTimerMs = playerAttributes.fullReflectModeDurationMs;
@@ -94,17 +109,18 @@ function handleShieldStateTransitions(
 
 function createPlayerState(): PlayerState {
   return {
-    reflectCharge: createResourcePool({ init: { value: 0, maxValue: 25 } }),
+    shieldCharge: createResourcePool({ init: { value: 0, maxValue: 25 } }),
     fullReflectTimerMs: 0,
     shieldState: 'whole',
     brokenStateTimerMs: 0,
     inputQueue: buildQueue(),
-    drainCooldownMs: 0,
+    drainShieldChargeCooldownMs: 0,
+    passiveShieldChargeCooldownMs: 0,
   };
 }
 
 function resetPlayerState(state: PlayerState): void {
-  state.reflectCharge = createResourcePool({
+  state.shieldCharge = createResourcePool({
     init: { value: 0, maxValue: 25 },
   });
   state.inputQueue = buildQueue();
@@ -116,7 +132,7 @@ function resetPlayerState(state: PlayerState): void {
 function getPlayerStateSnapshot(state: PlayerState): PlayerStateSnapshot {
   return {
     ...state,
-    reflectCharge: state.reflectCharge.getSnapshot(),
+    shieldCharge: state.shieldCharge.getSnapshot(),
   };
 }
 
@@ -135,7 +151,7 @@ function step(dtMs: number, ctx: PlayerStateContext): { events: PlayerCombatEven
     if (state.shieldState !== 'whole') continue;
 
     if (event.action === 'click-on-shield') {
-      state.reflectCharge.add(playerAttributes.shieldChargePerClick);
+      state.shieldCharge.add(playerAttributes.shieldChargePerClick);
     }
   }
 
@@ -163,10 +179,11 @@ function applyEffects(
     if (
       effect.kind === 'drain-reflect-charge' &&
       !isInFullReflectMode(state) &&
-      state.drainCooldownMs <= 0
+      state.drainShieldChargeCooldownMs <= 0
     ) {
-      state.reflectCharge.sub(effect.amount);
-      state.drainCooldownMs = PLAYER_STATE_CONFIG.maxDrainShieldChargePerDurationMs;
+      state.shieldCharge.sub(effect.amount);
+      state.drainShieldChargeCooldownMs =
+        PLAYER_STATE_CONFIG.drainShieldChargeCooldownMs;
       continue;
     }
 

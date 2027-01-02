@@ -17,6 +17,7 @@ const BASE_STATS = {
   fullReflectModeDurationMs: 3000,
   /** Duration in MS of the shield's broken state */
   brokenStateDurationMs: 6000,
+  passiveShieldChargeGain: 0,
 
   // #region Vitals
   maxHealth: 100,
@@ -27,21 +28,25 @@ const BASE_STATS = {
 export function computePlayerAttributes(
   getModifiers: UpgradeController['getModifiers'],
 ): PlayerAttributes {
-  const thornsModifiers = getModifiers('thorns');
+  const thornsMod = getModifiers('thorns');
   const maxShieldMod = getModifiers('maxShield');
+  const passiveShieldChargesMod = getModifiers('passiveShieldCargeGain');
 
   return {
     thornsRatio: BASE_STATS.thornsRatio,
     reflectChargeBonusRatio: BASE_STATS.reflectChargeBonusRatio,
     fullReflectModifier: BASE_STATS.fullReflectRatio,
-    thornsFlat: thornsModifiers.flat,
-    thornsMult: thornsModifiers.mult,
+    thornsFlat: thornsMod.flat,
+    thornsMult: thornsMod.mult,
     shieldChargePerClick: BASE_STATS.shieldChargePerClick,
     shieldChargeDrainPerHit: BASE_STATS.shieldChargeDrainPerHit,
     fullReflectModeDurationMs: BASE_STATS.fullReflectModeDurationMs,
     brokenStateDurationMs: BASE_STATS.brokenStateDurationMs,
     maxHealth: BASE_STATS.maxHealth,
     maxShield: (BASE_STATS.maxShield + maxShieldMod.flat) * maxShieldMod.mult,
+    passiveShieldChargeGain:
+      (BASE_STATS.passiveShieldChargeGain + passiveShieldChargesMod.flat) *
+      passiveShieldChargesMod.mult,
   };
 }
 
@@ -56,7 +61,7 @@ export function computeActiveThornsRatio(
     return stats.fullReflectModifier;
   }
 
-  const { value, maxValue } = playerState.reflectCharge;
+  const { value, maxValue } = playerState.shieldCharge;
   const fillRatio = value > 0 && maxValue > 0 ? Math.min(1, value / maxValue) : 0;
 
   return stats.thornsRatio + stats.reflectChargeBonusRatio * fillRatio;

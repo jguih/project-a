@@ -121,13 +121,15 @@ export function simulateRun({ clicksPerSec = 2, maxMinutes = 30 } = {}) {
 }
 
 describe('Headless Simulation', () => {
-  it.each([{ clicksPerSec: 0 }, { clicksPerSec: 2 }, { clicksPerSec: 4 }])(
-    'runs with $clicksPerSec clicks per second',
-    ({ clicksPerSec }) => {
-      const result = simulateRun({ clicksPerSec, maxMinutes: 30 });
-      console.log(result, '\n');
+  it.each([
+    { clicksPerSec: 0 },
+    { clicksPerSec: 1 },
+    { clicksPerSec: 2 },
+    { clicksPerSec: 4 },
+  ])('runs with $clicksPerSec clicks per second', ({ clicksPerSec }) => {
+    const result = simulateRun({ clicksPerSec, maxMinutes: 30 });
+    console.log(result, '\n');
 
-      expect(true).toBe(true);
-    },
-  );
+    expect(true).toBe(true);
+  });
 });

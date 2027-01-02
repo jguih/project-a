@@ -99,7 +99,7 @@
             <strong>brokenStateTimerMs:</strong>
             {snapshot.player.brokenStateTimerMs.toFixed(1)} ms
           </div>
-          {@render pool('reflectCharge', snapshot.player.reflectCharge)}
+          {@render pool('reflectCharge', snapshot.player.shieldCharge)}
         </div>
       </details>
 
@@ -181,7 +181,6 @@
               </summary>
               <div class="block">
                 <div><strong>id:</strong> {item.id}</div>
-                <div><strong>stat:</strong> {item.stat}</div>
                 <div><strong>status:</strong> {item.status}</div>
                 <div>
                   <strong>tier:</strong>

@@ -10,6 +10,7 @@ export type PlayerAttributes = Readonly<{
   brokenStateDurationMs: number;
   maxHealth: number;
   maxShield: number;
+  passiveShieldChargeGain: number;
 }>;
 
 export type PlayerAttributesGetter = () => PlayerAttributes;

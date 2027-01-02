@@ -12,7 +12,7 @@ const buildPlayerState = (
   return {
     brokenStateTimerMs: 0,
     fullReflectTimerMs: 0,
-    reflectCharge: { value: 0, maxValue: 25, lastMaxValueDt: 0, lastValueDt: 0 },
+    shieldCharge: { value: 0, maxValue: 25, lastMaxValueDt: 0, lastValueDt: 0 },
     shieldState: 'whole',
     ...overrides,
   };
@@ -51,7 +51,7 @@ describe('CombatResolver - Damage Manifests', () => {
     };
     const context: ResolveCombatEventsContext = {
       playerState: buildPlayerState({
-        reflectCharge: {
+        shieldCharge: {
           value: 25,
           maxValue: 100,
           lastValueDt: 0,

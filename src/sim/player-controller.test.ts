@@ -15,7 +15,7 @@ describe('PlayerController - Process Player Action', () => {
     const after = player.getPlayerStateSnapshot();
 
     // Assert
-    expect(before.reflectCharge.value).toBe(0);
-    expect(after.reflectCharge.value).toBeGreaterThan(0);
+    expect(before.shieldCharge.value).toBe(0);
+    expect(after.shieldCharge.value).toBeGreaterThan(0);
   });
 });

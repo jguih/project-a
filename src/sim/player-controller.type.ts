@@ -21,20 +21,21 @@ export type PlayerInputQueue = Readonly<Queue<PlayerInputEvent>>;
 export type ShieldState = 'broken' | 'whole' | 'full-reflect';
 
 export type PlayerState = {
-  /** Pool of reflect charge resource that interacts with thorns damage. */
-  reflectCharge: ResourcePool;
+  /** Pool of shield charge resource that improves thorns damage. */
+  shieldCharge: ResourcePool;
   /** Time in MS remaining for full reflect mode. */
   fullReflectTimerMs: number;
   shieldState: ShieldState;
   /** Time in `ms` remaining for the broken state. `0` when not broken. */
   brokenStateTimerMs: number;
   inputQueue: PlayerInputQueue;
-  drainCooldownMs: number;
+  drainShieldChargeCooldownMs: number;
+  passiveShieldChargeCooldownMs: number;
 };
 
 export type PlayerStateSnapshot = Readonly<{
   fullReflectTimerMs: number;
-  reflectCharge: ResourcePoolSnapshot;
+  shieldCharge: ResourcePoolSnapshot;
   shieldState: ShieldState;
   brokenStateTimerMs: number;
 }>;

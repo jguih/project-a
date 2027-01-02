@@ -118,9 +118,9 @@
                 <div class="shield-charge">
                   <p class="text-truncate">
                     <AsciiBar
-                      value={gameState.player.reflectCharge.value}
-                      max={gameState.player.reflectCharge.maxValue}
-                      width={gameState.player.reflectCharge.maxValue}
+                      value={gameState.player.shieldCharge.value}
+                      max={gameState.player.shieldCharge.maxValue}
+                      width={gameState.player.shieldCharge.maxValue}
                       prefix=""
                       suffix=""
                     />
