@@ -109,7 +109,7 @@
         {/snippet}
         <section class="player-stats">
           <div class="shield-frame">
-            <Shield state="whole" />
+            <Shield shieldState="whole" />
           </div>
 
           <div class="attributes-groups">

@@ -1,18 +1,20 @@
 <script lang="ts">
   import { asciiArt } from '../../assets/art/registry';
-  import { parseAsciiArt } from '../ascii';
+  import { parseAsciiFrames } from '../ascii';
 
   export type AsciiArtProps = {
-    artPath: string;
+    path: string;
     label: string;
+    frameId: string;
   };
 
-  const { artPath, label }: AsciiArtProps = $props();
-  const artText = $derived(asciiArt[artPath]);
-  const parsedArt = $derived(parseAsciiArt(artText));
+  const { path, label, frameId }: AsciiArtProps = $props();
+  const rawFramesText = $derived(asciiArt[path]);
+  const frames = $derived(parseAsciiFrames(rawFramesText));
+  const frame = $derived(frames[frameId]);
 </script>
 
-<pre class="ascii-art" role="img" aria-label={label}>{parsedArt.text}</pre>
+<pre class="ascii-art" role="img" aria-label={label}>{frame.text}</pre>
 
 <style>
   .ascii-art {

@@ -113,7 +113,7 @@
               <div class="shield-frame">
                 <Shield
                   onClick={() => handleOnClickShield()}
-                  state={gameState.player.shieldState}
+                  shieldState={gameState.player.shieldState}
                 />
                 <div class="shield-charge">
                   <p class="text-truncate">
