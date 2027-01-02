@@ -28,6 +28,12 @@ function resetShieldCharges(state: PlayerState) {
   state.shieldCharge.sub(state.shieldCharge.value);
 }
 
+function resetCooldowns(state: PlayerState) {
+  state.drainShieldChargeCooldownMs = PLAYER_STATE_CONFIG.drainShieldChargeCooldownMs;
+  state.passiveShieldChargeCooldownMs =
+    PLAYER_STATE_CONFIG.passiveShieldChargeCooldownMs;
+}
+
 const isInFullReflectMode = (state: PlayerState) =>
   state.fullReflectTimerMs > 0 && state.shieldState === 'full-reflect';
 
@@ -44,6 +50,7 @@ function stepBrokenShield(state: PlayerState, dtMs: number): PlayerCombatEvent |
   if (state.brokenStateTimerMs <= 0) {
     state.shieldState = 'whole';
     state.brokenStateTimerMs = 0;
+    resetCooldowns(state);
     return { kind: 'shield-recovered' };
   }
 
@@ -56,6 +63,7 @@ function stepFullReflectShield(state: PlayerState, dtMs: number): void {
   if (state.fullReflectTimerMs <= 0) {
     state.shieldState = 'whole';
     state.fullReflectTimerMs = 0;
+    resetCooldowns(state);
     resetShieldCharges(state);
   }
 }
@@ -127,6 +135,7 @@ function resetPlayerState(state: PlayerState): void {
   state.shieldState = 'whole';
   state.brokenStateTimerMs = 0;
   state.fullReflectTimerMs = 0;
+  resetCooldowns(state);
 }
 
 function getPlayerStateSnapshot(state: PlayerState): PlayerStateSnapshot {

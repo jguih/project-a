@@ -61,7 +61,7 @@ export const ZONES = {
         { amount: 6, enemy: ENEMY.ZMB },
         { amount: 6, enemy: ENEMY.SKL },
       ],
-      [{ amount: 8, enemy: ENEMY.SKL }],
+      [{ amount: 12, enemy: ENEMY.ZMB }],
     ],
   },
 } as const satisfies Record<string, ZoneDefinition>;

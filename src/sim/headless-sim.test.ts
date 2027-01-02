@@ -1,3 +1,9 @@
+/**
+ * Headless interface implementation to gather metrics from the simulation.
+ *
+ * This file is 100% AI generated.
+ */
+
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +18,7 @@ const OUTPUT_FILE_PATH = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '..',
   '..',
-  'headless-sim-out.json',
+  'headless-sim-out.md',
 );
 const NUMBER_FORMATTER = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
@@ -85,11 +91,6 @@ export interface SimulationResult {
   waveStats: WaveStats[];
 }
 
-export interface SimulationOutput {
-  generatedAt: string;
-  runs: SimulationResult[];
-}
-
 interface ZoneAccumulator {
   zoneId: ZoneId;
   durationMs: number;
@@ -123,8 +124,9 @@ function formatNumber(value: number): string {
 }
 
 function formatDuration(totalSec: number): string {
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
+  const roundedTenths = Math.round(totalSec * 10);
+  const mins = Math.floor(roundedTenths / 600);
+  const secs = (roundedTenths % 600) / 10;
   return mins > 0 ? `${mins}m ${secs.toFixed(1)}s` : `${secs.toFixed(1)}s`;
 }
 
@@ -155,31 +157,49 @@ function formatRateMap(
     .join(', ');
 }
 
-function formatTable(
+function escapeMarkdownCell(value: string): string {
+  return value.replace(/\|/g, '\\|');
+}
+
+function formatMarkdownTable(
   headers: string[],
   rows: string[][],
   alignRight: boolean[] = [],
 ): string {
-  const widths = headers.map((header, colIdx) =>
-    Math.max(header.length, ...rows.map((row) => (row[colIdx] ?? '').length)),
+  const escapedHeaders = headers.map(escapeMarkdownCell);
+  const escapedRows = rows.map((row) =>
+    headers.map((_, colIdx) => escapeMarkdownCell(row[colIdx] ?? '')),
   );
 
-  const pad = (value: string, colIdx: number) => {
-    const width = widths[colIdx] ?? 0;
+  // Enforce a minimum width of 4 so GFM alignment delimiters (`:---` / `---:`)
+  // stay visually aligned in monospace terminals too.
+  const widths = escapedHeaders.map((header, colIdx) =>
+    Math.max(4, header.length, ...escapedRows.map((row) => (row[colIdx] ?? '').length)),
+  );
+
+  const formatCell = (value: string, colIdx: number) => {
+    const width = widths[colIdx] ?? 4;
     return alignRight[colIdx] ? value.padStart(width) : value.padEnd(width);
   };
 
-  const headerLine = headers.map(pad).join('  |  ');
-  const separator = widths.map((w) => '-'.repeat(w)).join('--+--');
-  const bodyLines = rows.map((row) =>
-    headers.map((_, colIdx) => pad(row[colIdx] ?? '', colIdx)).join('  |  '),
+  const headerLine = `| ${escapedHeaders.map(formatCell).join(' | ')} |`;
+  const separatorLine = `| ${widths
+    .map((width, colIdx) =>
+      alignRight[colIdx] ? `${'-'.repeat(width - 1)}:` : `:${'-'.repeat(width - 1)}`,
+    )
+    .join(' | ')} |`;
+  const bodyLines = escapedRows.map(
+    (row) =>
+      `| ${escapedHeaders
+        .map((_, colIdx) => formatCell(row[colIdx] ?? '', colIdx))
+        .join(' | ')} |`,
   );
 
-  return [headerLine, separator, ...bodyLines].join('\n');
+  return [headerLine, separatorLine, ...bodyLines].join('\n');
 }
 
 function formatEventTimestamps(entries: ShieldEventLogEntry[], perLine = 4): string {
-  if (entries.length === 0) return '  none';
+  if (entries.length === 0) return 'None.';
 
   const items = entries.map((entry) => {
     const zone = entry.zoneId ?? 'unknown';
@@ -189,7 +209,7 @@ function formatEventTimestamps(entries: ShieldEventLogEntry[], perLine = 4): str
 
   const lines: string[] = [];
   for (let i = 0; i < items.length; i += perLine) {
-    lines.push(`  ${items.slice(i, i + perLine).join('  |  ')}`);
+    lines.push(`- ${items.slice(i, i + perLine).join(', ')}`);
   }
   return lines.join('\n');
 }
@@ -274,17 +294,6 @@ function getOrCreateWaveAccumulator(
     acc.zoneId = zoneId;
   }
   return acc;
-}
-
-function writeSimulationOutput(results: SimulationResult[]): string {
-  const sortedRuns = [...results].sort((a, b) => a.clicksPerSec - b.clicksPerSec);
-  const payload: SimulationOutput = {
-    generatedAt: new Date().toISOString(),
-    runs: sortedRuns,
-  };
-
-  writeFileSync(OUTPUT_FILE_PATH, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
-  return OUTPUT_FILE_PATH;
 }
 
 export function simulateRun({
@@ -583,118 +592,8 @@ export function simulateRun({
   };
 }
 
-function formatRunReport(result: SimulationResult): string {
-  const status = result.cleared ? 'CLEARED' : 'TIMED OUT';
-  const wavesReached =
-    result.highestWaveIndex !== null ? result.highestWaveIndex + 1 : 0;
-  const waveProgress = result.cleared
-    ? `${result.totalWaves}/${result.totalWaves} waves`
-    : `reached ${wavesReached}/${result.totalWaves} waves`;
-
-  const longestWaitLabel = result.longestUpgradeWait
-    ? `${result.longestUpgradeWait.deltaSec.toFixed(1)}s (${result.longestUpgradeWait.id} T${result.longestUpgradeWait.tier})`
-    : '-';
-  const tailLabel =
-    result.postMaxTailSec !== null
-      ? `${formatDuration(result.postMaxTailSec)} (${result.postMaxTailSec.toFixed(1)}s)`
-      : '-';
-
-  const lines: string[] = [
-    '='.repeat(80),
-    `HEADLESS SIM | ${result.clicksPerSec} clicks/s | ${status} in ${formatDuration(result.elapsedSec)} (${result.elapsedSec.toFixed(1)}s)`,
-    '='.repeat(80),
-    `Outcome       : ${status} (${waveProgress})`,
-    `Clicks        : ${formatNumber(result.totalClicks)} total (${result.effectiveClicksPerSec.toFixed(2)} eff./s)`,
-    `Shield Breaks : ${result.shieldBreaks}  |  Retreats: ${result.retreats}  |  Full Reflects: ${result.fullReflects}`,
-    `Shield Uptime : whole ${result.shieldStatePct.whole.toFixed(1)}% (${result.shieldStateSeconds.whole.toFixed(1)}s) | full-reflect ${result.shieldStatePct['full-reflect'].toFixed(1)}% (${result.shieldStateSeconds['full-reflect'].toFixed(1)}s) | broken ${result.shieldStatePct.broken.toFixed(1)}% (${result.shieldStateSeconds.broken.toFixed(1)}s)`,
-    `Buy Pacing    : ${result.buyLog.length} buys | longest wait ${longestWaitLabel} | post-max tail ${tailLabel}`,
-    `Economy       : earned ${formatCurrencyMap(result.totalCurrencyEarned)} | spent ${formatCurrencyMap(result.totalCurrencySpent)} | remaining ${formatCurrencyMap(result.remainingCurrency)}`,
-    `Earn Rate     : ${formatRateMap(result.totalCurrencyEarned, result.elapsedSec)} (${formatRateMap(result.totalCurrencyEarned, result.elapsedSec, true)})`,
-  ];
-
-  lines.push('', '-- By Zone --');
-  if (result.zoneStats.length > 0) {
-    lines.push(
-      formatTable(
-        ['Zone', 'Time', '%Run', 'Earned', 'Rate/s', 'Breaks', 'FullRef', 'Buys'],
-        result.zoneStats.map((z) => [
-          z.zoneId,
-          formatDuration(z.durationSec),
-          `${z.shareOfRunPct.toFixed(1)}%`,
-          formatCurrencyMap(z.currencyEarned),
-          formatRateMap(z.currencyEarned, z.durationSec),
-          String(z.shieldBreaks),
-          String(z.fullReflects),
-          String(z.upgradesBought),
-        ]),
-        [false, true, true, true, true, true, true, true],
-      ),
-    );
-  } else {
-    lines.push('  none');
-  }
-
-  lines.push('', '-- By Wave --');
-  if (result.waveStats.length > 0) {
-    lines.push(
-      formatTable(
-        ['Idx', 'Zone', 'Time', 'Visits', 'Avg/Visit', 'Earned', 'Breaks', 'FullRef'],
-        result.waveStats.map((w) => [
-          String(w.waveIndex),
-          w.zoneId ?? '-',
-          formatDuration(w.durationSec),
-          String(w.visits),
-          formatDuration(w.avgVisitSec),
-          formatCurrencyMap(w.currencyEarned),
-          String(w.shieldBreaks),
-          String(w.fullReflects),
-        ]),
-        [true, false, true, true, true, true, true, true],
-      ),
-    );
-  } else {
-    lines.push('  none');
-  }
-
-  lines.push('', '-- Upgrade Purchases --');
-  if (result.buyLog.length > 0) {
-    lines.push(
-      formatTable(
-        ['#', 'Time', '+Delta', 'Upgrade', 'Tier', 'Cost', 'Where'],
-        result.buyLog.map((b, index) => [
-          String(index + 1),
-          formatDuration(b.timeSec),
-          `+${b.deltaSec.toFixed(1)}s`,
-          b.id,
-          `T${b.tier}`,
-          formatCurrencyMap(b.cost),
-          `${b.zoneId ?? '-'} ${b.waveIndex !== null ? `#${b.waveIndex}` : '#?'}`,
-        ]),
-        [true, true, true, false, false, true, false],
-      ),
-    );
-  } else {
-    lines.push('  none');
-  }
-
-  lines.push(
-    '',
-    `-- Shield Breaks (${result.shieldBreaks}) --`,
-    formatEventTimestamps(result.shieldBreakLog),
-  );
-
-  lines.push(
-    '',
-    `-- Full Reflects (${result.fullReflects}) --`,
-    formatEventTimestamps(result.shieldFullReflectLog),
-  );
-
-  return lines.join('\n');
-}
-
-function formatComparisonTable(results: SimulationResult[]): string {
-  const sorted = [...results].sort((a, b) => a.clicksPerSec - b.clicksPerSec);
-  const rows = sorted.map((r) => {
+function formatComparisonMarkdown(results: SimulationResult[]): string {
+  const rows = results.map((r) => {
     const wavesReached = r.highestWaveIndex !== null ? r.highestWaveIndex + 1 : 0;
     return [
       String(r.clicksPerSec),
@@ -712,10 +611,9 @@ function formatComparisonTable(results: SimulationResult[]): string {
   });
 
   return [
-    '='.repeat(80),
-    'PROFILE COMPARISON',
-    '='.repeat(80),
-    formatTable(
+    '## Profile Comparison',
+    '',
+    formatMarkdownTable(
       [
         'CPS',
         'Status',
@@ -735,6 +633,140 @@ function formatComparisonTable(results: SimulationResult[]): string {
   ].join('\n');
 }
 
+function formatRunMarkdown(result: SimulationResult): string {
+  const status = result.cleared ? 'CLEARED' : 'TIMED OUT';
+  const wavesReached =
+    result.highestWaveIndex !== null ? result.highestWaveIndex + 1 : 0;
+  const waveProgress = result.cleared
+    ? `${result.totalWaves}/${result.totalWaves} waves`
+    : `reached ${wavesReached}/${result.totalWaves} waves`;
+
+  const longestWaitLabel = result.longestUpgradeWait
+    ? `${result.longestUpgradeWait.deltaSec.toFixed(1)}s (${result.longestUpgradeWait.id} T${result.longestUpgradeWait.tier})`
+    : '-';
+  const tailLabel =
+    result.postMaxTailSec !== null
+      ? `${formatDuration(result.postMaxTailSec)} (${result.postMaxTailSec.toFixed(1)}s)`
+      : '-';
+
+  const hasInitialCurrency = Object.values(result.initialCurrency).some(
+    (amount) => amount !== 0,
+  );
+  const economySummary = hasInitialCurrency
+    ? `initial ${formatCurrencyMap(result.initialCurrency)} | earned ${formatCurrencyMap(result.totalCurrencyEarned)} | spent ${formatCurrencyMap(result.totalCurrencySpent)} | remaining ${formatCurrencyMap(result.remainingCurrency)}`
+    : `earned ${formatCurrencyMap(result.totalCurrencyEarned)} | spent ${formatCurrencyMap(result.totalCurrencySpent)} | remaining ${formatCurrencyMap(result.remainingCurrency)}`;
+
+  const sections: string[] = [
+    `## ${result.clicksPerSec} clicks/s — ${status} (${formatDuration(result.elapsedSec)})`,
+    '',
+    '### Summary',
+    '',
+    `- **Outcome:** ${status} (${waveProgress})`,
+    `- **Clicks:** ${formatNumber(result.totalClicks)} total (${result.effectiveClicksPerSec.toFixed(2)} eff./s)`,
+    `- **Combat:** ${result.shieldBreaks} shield breaks | ${result.retreats} retreats | ${result.fullReflects} full reflects`,
+    `- **Shield Uptime:** whole ${result.shieldStatePct.whole.toFixed(1)}% (${result.shieldStateSeconds.whole.toFixed(1)}s) | full-reflect ${result.shieldStatePct['full-reflect'].toFixed(1)}% (${result.shieldStateSeconds['full-reflect'].toFixed(1)}s) | broken ${result.shieldStatePct.broken.toFixed(1)}% (${result.shieldStateSeconds.broken.toFixed(1)}s)`,
+    `- **Buy Pacing:** ${result.buyLog.length} buys | longest wait ${longestWaitLabel} | post-max tail ${tailLabel}`,
+    `- **Economy:** ${economySummary}`,
+    `- **Earn Rate:** ${formatRateMap(result.totalCurrencyEarned, result.elapsedSec)} (${formatRateMap(result.totalCurrencyEarned, result.elapsedSec, true)})`,
+    '',
+    '### By Zone',
+    '',
+    result.zoneStats.length > 0
+      ? formatMarkdownTable(
+          ['Zone', 'Time', '% Run', 'Earned', 'Rate/s', 'Breaks', 'FullRef', 'Buys'],
+          result.zoneStats.map((z) => [
+            z.zoneId,
+            formatDuration(z.durationSec),
+            `${z.shareOfRunPct.toFixed(1)}%`,
+            formatCurrencyMap(z.currencyEarned),
+            formatRateMap(z.currencyEarned, z.durationSec),
+            String(z.shieldBreaks),
+            String(z.fullReflects),
+            String(z.upgradesBought),
+          ]),
+          [false, true, true, true, true, true, true, true],
+        )
+      : 'None.',
+    '',
+    '### By Wave',
+    '',
+    result.waveStats.length > 0
+      ? formatMarkdownTable(
+          ['Idx', 'Zone', 'Time', 'Visits', 'Avg/Visit', 'Earned', 'Breaks', 'FullRef'],
+          result.waveStats.map((w) => [
+            String(w.waveIndex),
+            w.zoneId ?? '-',
+            formatDuration(w.durationSec),
+            String(w.visits),
+            formatDuration(w.avgVisitSec),
+            formatCurrencyMap(w.currencyEarned),
+            String(w.shieldBreaks),
+            String(w.fullReflects),
+          ]),
+          [true, false, true, true, true, true, true, true],
+        )
+      : 'None.',
+    '',
+    '### Upgrade Purchases',
+    '',
+    result.buyLog.length > 0
+      ? formatMarkdownTable(
+          ['#', 'Time', '+Delta', 'Upgrade', 'Tier', 'Cost', 'Where'],
+          result.buyLog.map((b, index) => [
+            String(index + 1),
+            formatDuration(b.timeSec),
+            `+${b.deltaSec.toFixed(1)}s`,
+            b.id,
+            `T${b.tier}`,
+            formatCurrencyMap(b.cost),
+            `${b.zoneId ?? '-'} ${b.waveIndex !== null ? `#${b.waveIndex}` : '#?'}`,
+          ]),
+          [true, true, true, false, false, true, false],
+        )
+      : 'None.',
+    '',
+    `### Shield Breaks (${result.shieldBreaks})`,
+    '',
+    formatEventTimestamps(result.shieldBreakLog),
+    '',
+    `### Full Reflects (${result.fullReflects})`,
+    '',
+    formatEventTimestamps(result.shieldFullReflectLog),
+  ];
+
+  return sections.join('\n');
+}
+
+function buildMarkdownReport(results: SimulationResult[]): string {
+  const sortedRuns = [...results].sort((a, b) => a.clicksPerSec - b.clicksPerSec);
+  const profiles = sortedRuns.map((r) => r.clicksPerSec).join(', ');
+  const maxDurations = Array.from(
+    new Set(sortedRuns.map((r) => formatDuration(r.maxMinutes * 60))),
+  ).join(', ');
+
+  const header = [
+    '# Headless Simulation Report',
+    '',
+    `- **Generated:** ${new Date().toISOString()}`,
+    `- **Profiles:** ${profiles} clicks/s`,
+    `- **Max Duration:** ${maxDurations}`,
+    `- **Tick Step:** ${DT_MS}ms`,
+  ].join('\n');
+
+  const parts = [
+    header,
+    formatComparisonMarkdown(sortedRuns),
+    ...sortedRuns.map(formatRunMarkdown),
+  ];
+
+  return parts.join('\n\n---\n\n');
+}
+
+function writeMarkdownReport(markdown: string): string {
+  writeFileSync(OUTPUT_FILE_PATH, `${markdown}\n`, 'utf8');
+  return OUTPUT_FILE_PATH;
+}
+
 describe('Headless Simulation', () => {
   const results: SimulationResult[] = [];
 
@@ -743,19 +775,19 @@ describe('Headless Simulation', () => {
     { clicksPerSec: 1 },
     { clicksPerSec: 2 },
     { clicksPerSec: 4 },
+    { clicksPerSec: 6 },
   ])('runs with $clicksPerSec clicks per second', ({ clicksPerSec }) => {
     const result = simulateRun({ clicksPerSec, maxMinutes: 30 });
     results.push(result);
-    console.log(`${formatRunReport(result)}\n`);
 
     expect(true).toBe(true);
   });
 
   afterAll(() => {
     if (results.length > 0) {
-      console.log(`${formatComparisonTable(results)}\n`);
-      const outputPath = writeSimulationOutput(results);
-      console.log(`JSON output written to ${outputPath}\n`);
+      const markdown = buildMarkdownReport(results);
+      const outputPath = writeMarkdownReport(markdown);
+      console.log(`Markdown output written to ${outputPath}\n`);
     }
   });
 });

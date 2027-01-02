@@ -66,8 +66,8 @@ export const UPGRADES = {
     stat: 'passiveShieldCargeGain',
     tiers: [
       { price: { currencyId: 'shards', amount: 1500 }, flat: 0.5 },
-      { price: { currencyId: 'shards', amount: 2500 }, flat: 1 },
-      { price: { currencyId: 'shards', amount: 4000 }, flat: 1.5 },
+      { price: { currencyId: 'shards', amount: 1800 }, flat: 1 },
+      { price: { currencyId: 'shards', amount: 2100 }, flat: 1.5 },
     ],
   },
 } as const satisfies Record<string, UpgradeDefinition>;
