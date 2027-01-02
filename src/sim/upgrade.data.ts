@@ -43,10 +43,11 @@ export const UPGRADES = {
     accronym: 'HSH',
     stat: 'maxShield',
     tiers: [
-      { price: { currencyId: 'shards', amount: 15 }, flat: 100 },
+      { price: { currencyId: 'shards', amount: 10 }, flat: 100 },
       { price: { currencyId: 'shards', amount: 55 }, flat: 200 },
       { price: { currencyId: 'shards', amount: 140 }, flat: 350 },
       { price: { currencyId: 'shards', amount: 310 }, flat: 600 },
+      { price: { currencyId: 'shards', amount: 630 }, flat: 1000 },
     ],
   },
   thorns: {
@@ -54,10 +55,11 @@ export const UPGRADES = {
     accronym: 'THN',
     stat: 'thorns',
     tiers: [
-      { price: { currencyId: 'shards', amount: 30 }, mult: 1.15, flat: 1 },
-      { price: { currencyId: 'shards', amount: 95 }, mult: 1.25, flat: 2 },
-      { price: { currencyId: 'shards', amount: 210 }, mult: 1.4, flat: 4 },
-      { price: { currencyId: 'shards', amount: 420 }, mult: 1.65, flat: 6 },
+      { price: { currencyId: 'shards', amount: 5 }, mult: 1.15, flat: 1 },
+      { price: { currencyId: 'shards', amount: 30 }, mult: 1.25, flat: 2 },
+      { price: { currencyId: 'shards', amount: 95 }, mult: 1.4, flat: 3 },
+      { price: { currencyId: 'shards', amount: 210 }, mult: 1.6, flat: 4 },
+      { price: { currencyId: 'shards', amount: 420 }, mult: 1.8, flat: 6 },
     ],
   },
   passiveShieldCharge: {
@@ -65,9 +67,10 @@ export const UPGRADES = {
     accronym: 'PSC',
     stat: 'passiveShieldCargeGain',
     tiers: [
-      { price: { currencyId: 'shards', amount: 1500 }, flat: 0.5 },
-      { price: { currencyId: 'shards', amount: 1800 }, flat: 1 },
-      { price: { currencyId: 'shards', amount: 2100 }, flat: 1.5 },
+      { price: { currencyId: 'shards', amount: 520 }, flat: 0.5 },
+      { price: { currencyId: 'shards', amount: 728 }, flat: 1 },
+      { price: { currencyId: 'shards', amount: 1165 }, flat: 1.5 },
+      { price: { currencyId: 'shards', amount: 1864 }, flat: 2 },
     ],
   },
 } as const satisfies Record<string, UpgradeDefinition>;
@@ -82,7 +85,6 @@ export const UPGRADE_UNLOCK_CONDITIONS = {
     kind: 'none',
   },
   passiveShieldCharge: {
-    kind: 'zone-reached',
-    zoneId: 'zone2',
+    kind: 'none',
   },
 } as const satisfies Record<UpgradeId, UnlockCondition>;

@@ -34,7 +34,10 @@ export const ZONES = {
         { amount: 2, enemy: ENEMY.ZMB },
         { amount: 3, enemy: ENEMY.SKL },
       ],
-      [{ amount: 5, enemy: ENEMY.SKL }],
+      [
+        { amount: 5, enemy: ENEMY.ZMB },
+        { amount: 1, enemy: ENEMY.SKL },
+      ],
       [
         { amount: 5, enemy: ENEMY.ZMB },
         { amount: 2, enemy: ENEMY.SKL },
@@ -43,10 +46,7 @@ export const ZONES = {
         { amount: 4, enemy: ENEMY.ZMB },
         { amount: 4, enemy: ENEMY.SKL },
       ],
-      [
-        { amount: 5, enemy: ENEMY.ZMB },
-        { amount: 5, enemy: ENEMY.SKL },
-      ],
+      [{ amount: 1, enemy: ENEMY.ZBR }],
     ],
   },
   zone2: {
@@ -55,13 +55,16 @@ export const ZONES = {
     enemies: [
       [
         { amount: 6, enemy: ENEMY.ZMB },
-        { amount: 5, enemy: ENEMY.SKL },
-      ],
-      [
-        { amount: 6, enemy: ENEMY.ZMB },
         { amount: 6, enemy: ENEMY.SKL },
       ],
-      [{ amount: 12, enemy: ENEMY.ZMB }],
+      [
+        { amount: 8, enemy: ENEMY.ZMB },
+        { amount: 6, enemy: ENEMY.SKL },
+      ],
+      [
+        { amount: 8, enemy: ENEMY.ZMB },
+        { amount: 8, enemy: ENEMY.SKL },
+      ],
     ],
   },
 } as const satisfies Record<string, ZoneDefinition>;

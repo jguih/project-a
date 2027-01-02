@@ -6,14 +6,15 @@ import type { CurrencyReward } from '../wallet.types';
 
 const SHARDS_PER_KILL = {
   ZMB: 10,
-  SKL: 15,
+  SKL: 12,
+  ZBR: 200,
 } as const satisfies Record<EnemyId, number>;
 
 const GROUP_CLEAR_BONUS = 5;
 
 const ZONE_REWARD_MULT = {
   zone1: 1,
-  zone2: 2,
+  zone2: 1.5,
 } as const satisfies Record<ZoneId, number>;
 
 export function computeCurrencyRewards(

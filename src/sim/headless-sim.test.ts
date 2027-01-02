@@ -25,6 +25,7 @@ const NUMBER_FORMATTER = new Intl.NumberFormat('en-US', {
 });
 
 type ShieldState = GameStateSnapshot['player']['shieldState'];
+type WaveSnapshot = NonNullable<GameStateSnapshot['enemyWave']['currentWave']>;
 type CurrencyTotals = Record<string, number>;
 
 export interface BuyLogEntry {
@@ -56,6 +57,7 @@ export interface ZoneStats {
 export interface WaveStats {
   waveIndex: number;
   zoneId: ZoneId | null;
+  enemies: string | null;
   durationSec: number;
   visits: number;
   avgVisitSec: number;
@@ -103,6 +105,7 @@ interface ZoneAccumulator {
 interface WaveAccumulator {
   waveIndex: number;
   zoneId: ZoneId | null;
+  enemies: string | null;
   durationMs: number;
   visits: number;
   currencyEarned: CurrencyTotals;
@@ -155,6 +158,22 @@ function formatRateMap(
         `${((amount / durationSec) * factor).toFixed(2)} ${currencyId}/${unit}`,
     )
     .join(', ');
+}
+
+function formatWaveEnemies(wave: WaveSnapshot): string | null {
+  if (wave.groups.length === 0) return null;
+  return wave.groups
+    .map((group) => `[${group.amount}x ${group.enemy.accronym}]`)
+    .join(' ');
+}
+
+function captureWaveEnemies(
+  map: Map<number, WaveAccumulator>,
+  waveIndex: number,
+  wave: WaveSnapshot | null,
+): string | null {
+  if (wave === null || map.get(waveIndex)?.enemies) return null;
+  return formatWaveEnemies(wave);
 }
 
 function escapeMarkdownCell(value: string): string {
@@ -277,12 +296,14 @@ function getOrCreateWaveAccumulator(
   map: Map<number, WaveAccumulator>,
   waveIndex: number,
   zoneId: ZoneId | null,
+  enemies: string | null = null,
 ): WaveAccumulator {
   let acc = map.get(waveIndex);
   if (!acc) {
     acc = {
       waveIndex,
       zoneId,
+      enemies,
       durationMs: 0,
       visits: 0,
       currencyEarned: {},
@@ -290,8 +311,13 @@ function getOrCreateWaveAccumulator(
       fullReflects: 0,
     };
     map.set(waveIndex, acc);
-  } else if (acc.zoneId === null && zoneId !== null) {
-    acc.zoneId = zoneId;
+  } else {
+    if (acc.zoneId === null && zoneId !== null) {
+      acc.zoneId = zoneId;
+    }
+    if (acc.enemies === null && enemies !== null) {
+      acc.enemies = enemies;
+    }
   }
   return acc;
 }
@@ -386,6 +412,7 @@ export function simulateRun({
           waveAccMap,
           waveIdx,
           currentWave.zoneId,
+          captureWaveEnemies(waveAccMap, waveIdx, currentWave),
         );
         waveAcc.visits++;
         if (lastVisitedWaveIndex !== null && waveIdx < lastVisitedWaveIndex) {
@@ -405,10 +432,17 @@ export function simulateRun({
     }
 
     if (attributedWaveIndex !== null) {
+      const waveForAttribution =
+        prevWave !== null
+          ? prevWave
+          : attributedWaveIndex === snapshot.enemyWave.currentWaveIndex
+            ? currentWave
+            : null;
       const waveAcc = getOrCreateWaveAccumulator(
         waveAccMap,
         attributedWaveIndex,
         attributedZoneId,
+        captureWaveEnemies(waveAccMap, attributedWaveIndex, waveForAttribution),
       );
       waveAcc.durationMs += DT_MS;
       addCurrencyTotals(waveAcc.currencyEarned, earnedThisTick);
@@ -545,6 +579,7 @@ export function simulateRun({
       return {
         waveIndex: acc.waveIndex,
         zoneId: acc.zoneId,
+        enemies: acc.enemies,
         durationSec,
         visits: acc.visits,
         avgVisitSec:
@@ -692,10 +727,21 @@ function formatRunMarkdown(result: SimulationResult): string {
     '',
     result.waveStats.length > 0
       ? formatMarkdownTable(
-          ['Idx', 'Zone', 'Time', 'Visits', 'Avg/Visit', 'Earned', 'Breaks', 'FullRef'],
+          [
+            'Idx',
+            'Zone',
+            'Enemies',
+            'Time',
+            'Visits',
+            'Avg/Visit',
+            'Earned',
+            'Breaks',
+            'FullRef',
+          ],
           result.waveStats.map((w) => [
             String(w.waveIndex),
             w.zoneId ?? '-',
+            w.enemies ?? '-',
             formatDuration(w.durationSec),
             String(w.visits),
             formatDuration(w.avgVisitSec),
@@ -703,7 +749,7 @@ function formatRunMarkdown(result: SimulationResult): string {
             String(w.shieldBreaks),
             String(w.fullReflects),
           ]),
-          [true, false, true, true, true, true, true, true],
+          [true, false, false, true, true, true, true, true, true],
         )
       : 'None.',
     '',
