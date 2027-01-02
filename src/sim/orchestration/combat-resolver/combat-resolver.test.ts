@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DamageManifest } from '../../common/damage-manifest.types';
 import type { PlayerStateSnapshot } from '../../player-controller.type';
+import { buildTestPlayerAttributesGetter } from '../../test/player-attributes';
 import type { VitalsCombatEvent } from '../../vitals.types';
 import { resolveCombatEvents, resolveDamageManifests } from './combat-resolver';
 import type { ResolveCombatEventsContext } from './combat-resolver.types';
@@ -30,6 +31,7 @@ describe('CombatResolver - Damage Manifests', () => {
     // Act
     const resolved = resolveDamageManifests([manifest], {
       playerState: buildPlayerState(),
+      playerAttributes: buildTestPlayerAttributesGetter()(),
     });
 
     // Assert
@@ -57,6 +59,7 @@ describe('CombatResolver - Damage Manifests', () => {
         },
         shieldState: 'whole',
       }),
+      playerAttributes: buildTestPlayerAttributesGetter()(),
     };
 
     // Act
@@ -67,15 +70,15 @@ describe('CombatResolver - Damage Manifests', () => {
     expect(reactions.toPlayerState).toEqual([
       { kind: 'drain-reflect-charge', amount: 1 },
     ]);
-    expect(reactions.toEnemyWave).toHaveLength(1);
-    expect(reactions.toEnemyWave.at(0)).toMatchObject({
-      kind: 'thorns',
-      resolvedManifest: {
+    expect(reactions.toEnemyWaveDamage).toEqual([
+      {
         id: expect.any(String),
         from: { side: 'player' },
         to: event.attacker,
         kind: 'thorns',
+        resolvedAmount: expect.any(Number),
       },
-    });
+    ]);
+    expect(reactions.toEnemyWave).toHaveLength(0);
   });
 });

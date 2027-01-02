@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayerController } from './player-controller';
+import { buildTestPlayerAttributesGetter } from './test/player-attributes';
 
 describe('PlayerController - Process Player Action', () => {
   it('increases thorns threshold on click shield action', () => {
     // Arrange
-    const player = createPlayerController();
+    const getPlayerAttributes = buildTestPlayerAttributesGetter();
+    const player = createPlayerController({ getPlayerAttributes });
 
     // Act
     const before = player.getPlayerStateSnapshot();

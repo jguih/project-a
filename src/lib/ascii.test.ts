@@ -6,15 +6,15 @@ describe('Ascii Art Parser', () => {
   const art = String.raw`$
 $ @frame shield
 $
-#  /=========\ 
-# |   /===\   |
-# |  |  S  |  |
-#  \  \===/  /
-#   \       /
-#    \     /
-#     \   /
-#      \ /
-#       V`;
+#   /=========\ 
+#  |   /===\   |
+#  |  |  S  |  |
+#   \  \===/  /
+#    \       /
+#     \     /
+#      \   /
+#       \ /
+#        V`;
   const artWidth = 13;
   const artHeigh = 9;
 

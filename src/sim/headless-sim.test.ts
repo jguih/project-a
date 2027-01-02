@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createTestFrameController } from '../lib/test/frame-controller';
 import type { ZoneId } from './areas/zone';
 import { composeGameSession } from './orchestration/game-session-composer';
 import type { GameStateSnapshot } from './orchestration/game-session-composer.types';
+import { createTestFrameController } from './test/frame-controller';
 
 function toSeconds(timeMs: number) {
   return Number((timeMs / 1000).toFixed(2));

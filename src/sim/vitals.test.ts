@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ResolvedDamageManifest } from './common/damage-manifest.types';
+import { buildTestPlayerAttributesGetter } from './test/player-attributes';
 import { createVitalsController } from './vitals';
-import type { InitVitalsState } from './vitals.types';
 
 let resolvedManifestSeq = 0;
 function createPlayerDamageManifest(
@@ -19,35 +19,19 @@ function createPlayerDamageManifest(
   } as ResolvedDamageManifest;
 }
 
-const defaultInitVitalsState: InitVitalsState = {
-  shield: {
-    value: 100,
-    maxValue: 100,
-  },
-  hp: {
-    value: 50,
-    maxValue: 50,
-  },
-} as const;
-
 describe('VitalsController - Shield & Hp', () => {
   it('absorbs damage with shield first and spills overflow into hp', () => {
     // Arrange
+    const getPlayerAttributes = buildTestPlayerAttributesGetter({
+      maxShield: 100,
+      maxHealth: 100,
+    });
     const vitals = createVitalsController({
-      initialState: {
-        shield: {
-          value: 40,
-          maxValue: 100,
-        },
-        hp: {
-          value: 100,
-          maxValue: 100,
-        },
-      },
+      getPlayerAttributes,
     });
 
     // Act
-    vitals.applyIncomingDamage([createPlayerDamageManifest('gp1', 'wv1', 65)]);
+    vitals.applyIncomingDamage([createPlayerDamageManifest('gp1', 'wv1', 125)]);
 
     // Assert
     const snapshot = vitals.getVitalsStateSnapshot();
@@ -60,17 +44,12 @@ describe('VitalsController - Shield & Hp', () => {
     'dont absorb damage if given amount is $amount',
     ({ amount }) => {
       // Arrange
+      const getPlayerAttributes = buildTestPlayerAttributesGetter({
+        maxShield: 100,
+        maxHealth: 100,
+      });
       const vitals = createVitalsController({
-        initialState: {
-          shield: {
-            value: 50,
-            maxValue: 100,
-          },
-          hp: {
-            value: 100,
-            maxValue: 100,
-          },
-        },
+        getPlayerAttributes,
       });
 
       // Act
@@ -85,20 +64,16 @@ describe('VitalsController - Shield & Hp', () => {
 
   it('heals', () => {
     // Arrange
+    const getPlayerAttributes = buildTestPlayerAttributesGetter({
+      maxShield: 100,
+      maxHealth: 100,
+    });
     const vitals = createVitalsController({
-      initialState: {
-        hp: {
-          value: 60,
-          maxValue: 100,
-        },
-        shield: {
-          value: 100,
-          maxValue: 100,
-        },
-      },
+      getPlayerAttributes,
     });
 
     // Act
+    vitals.applyIncomingDamage([createPlayerDamageManifest('gp1', 'wv1', 50)]);
     vitals.heal(50);
 
     // Assert
@@ -109,43 +84,35 @@ describe('VitalsController - Shield & Hp', () => {
     'ignore $amount when healing',
     ({ amount }) => {
       // Arrange
+      const getPlayerAttributes = buildTestPlayerAttributesGetter({
+        maxShield: 100,
+        maxHealth: 100,
+      });
       const vitals = createVitalsController({
-        initialState: {
-          hp: {
-            value: 60,
-            maxValue: 100,
-          },
-          shield: {
-            value: 100,
-            maxValue: 100,
-          },
-        },
+        getPlayerAttributes,
       });
 
       // Act
+      vitals.applyIncomingDamage([createPlayerDamageManifest('gp1', 'wv1', 50)]);
       vitals.heal(amount);
 
       // Assert
-      expect(vitals.getVitalsStateSnapshot().hp).toBe(60);
+      expect(vitals.getVitalsStateSnapshot().hp).toBe(50);
     },
   );
 
   it('recovers shield', () => {
     // Arrange
+    const getPlayerAttributes = buildTestPlayerAttributesGetter({
+      maxShield: 100,
+      maxHealth: 100,
+    });
     const vitals = createVitalsController({
-      initialState: {
-        shield: {
-          value: 60,
-          maxValue: 100,
-        },
-        hp: {
-          value: 100,
-          maxValue: 100,
-        },
-      },
+      getPlayerAttributes,
     });
 
     // Act
+    vitals.applyIncomingDamage([createPlayerDamageManifest('gp1', 'wv1', 150)]);
     vitals.recoverShield(50);
 
     // Assert
@@ -156,24 +123,20 @@ describe('VitalsController - Shield & Hp', () => {
     'ignore $amount when recovering shield',
     ({ amount }) => {
       // Arrange
+      const getPlayerAttributes = buildTestPlayerAttributesGetter({
+        maxShield: 100,
+        maxHealth: 100,
+      });
       const vitals = createVitalsController({
-        initialState: {
-          shield: {
-            value: 60,
-            maxValue: 100,
-          },
-          hp: {
-            value: 100,
-            maxValue: 100,
-          },
-        },
+        getPlayerAttributes,
       });
 
       // Act
+      vitals.applyIncomingDamage([createPlayerDamageManifest('gp1', 'wv1', 150)]);
       vitals.recoverShield(amount);
 
       // Assert
-      expect(vitals.getVitalsStateSnapshot().shield).toBe(60);
+      expect(vitals.getVitalsStateSnapshot().shield).toBe(50);
     },
   );
 });
@@ -181,8 +144,12 @@ describe('VitalsController - Shield & Hp', () => {
 describe('VitalsController - Damage Events', () => {
   it('records two damage events when shield is destroyed with overflow on the same damage instance', () => {
     // Arrange
+    const getPlayerAttributes = buildTestPlayerAttributesGetter({
+      maxShield: 100,
+      maxHealth: 100,
+    });
     const vitals = createVitalsController({
-      initialState: defaultInitVitalsState,
+      getPlayerAttributes,
     });
 
     // Act
@@ -191,7 +158,7 @@ describe('VitalsController - Damage Events', () => {
     // Assert
     const snapshot = vitals.getVitalsStateSnapshot();
     expect(snapshot.shield).toBe(0);
-    expect(snapshot.hp).toBe(40);
+    expect(snapshot.hp).toBe(90);
     expect(snapshot.recentDamageEvents.size).toBe(2);
     expect(snapshot.recentDamageEvents.nodes[0]!.data.resolvedAmount).toBe(-100);
     expect(snapshot.recentDamageEvents.nodes[0]!.data.target).toBe('shield');
@@ -203,8 +170,12 @@ describe('VitalsController - Damage Events', () => {
 describe('VitalsController - Damage Combat Events', () => {
   it('returns no damage combat events on apply incoming damage with empty manifests array', () => {
     // Arrange
+    const getPlayerAttributes = buildTestPlayerAttributesGetter({
+      maxShield: 100,
+      maxHealth: 100,
+    });
     const vitals = createVitalsController({
-      initialState: defaultInitVitalsState,
+      getPlayerAttributes,
     });
 
     // Act

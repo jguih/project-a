@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTestFrameController } from '../lib/test/frame-controller';
 import { createGameLoopController } from './loop';
+import { createTestFrameController } from './test/frame-controller';
 
 const buildGameLoopController = () => {
   const onTick = vi.fn();
