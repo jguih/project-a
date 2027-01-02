@@ -1,14 +1,296 @@
-import { describe, expect, it } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
 import type { ZoneId } from './areas/zone';
 import { composeGameSession } from './orchestration/game-session-composer';
 import type { GameStateSnapshot } from './orchestration/game-session-composer.types';
 import { createTestFrameController } from './test/frame-controller';
 
-function toSeconds(timeMs: number) {
+const DT_MS = 100;
+const OUTPUT_FILE_PATH = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  'headless-sim-out.json',
+);
+const NUMBER_FORMATTER = new Intl.NumberFormat('en-US', {
+  maximumFractionDigits: 2,
+});
+
+type ShieldState = GameStateSnapshot['player']['shieldState'];
+type CurrencyTotals = Record<string, number>;
+
+export interface BuyLogEntry {
+  timeSec: number;
+  deltaSec: number;
+  id: string;
+  tier: number;
+  waveIndex: number | null;
+  zoneId: ZoneId | null;
+  cost: CurrencyTotals;
+}
+
+export interface ShieldEventLogEntry {
+  timeSec: number;
+  waveIndex: number | null;
+  zoneId: ZoneId | null;
+}
+
+export interface ZoneStats {
+  zoneId: ZoneId;
+  durationSec: number;
+  shareOfRunPct: number;
+  currencyEarned: CurrencyTotals;
+  shieldBreaks: number;
+  fullReflects: number;
+  upgradesBought: number;
+}
+
+export interface WaveStats {
+  waveIndex: number;
+  zoneId: ZoneId | null;
+  durationSec: number;
+  visits: number;
+  avgVisitSec: number;
+  currencyEarned: CurrencyTotals;
+  shieldBreaks: number;
+  fullReflects: number;
+}
+
+export interface SimulationResult {
+  cleared: boolean;
+  elapsedSec: number;
+  clicksPerSec: number;
+  maxMinutes: number;
+  totalClicks: number;
+  effectiveClicksPerSec: number;
+  totalWaves: number;
+  highestWaveIndex: number | null;
+  retreats: number;
+  shieldBreaks: number;
+  shieldBreakLog: ShieldEventLogEntry[];
+  fullReflects: number;
+  shieldFullReflectLog: ShieldEventLogEntry[];
+  shieldStateSeconds: Record<ShieldState, number>;
+  shieldStatePct: Record<ShieldState, number>;
+  initialCurrency: CurrencyTotals;
+  totalCurrencyEarned: CurrencyTotals;
+  totalCurrencySpent: CurrencyTotals;
+  remainingCurrency: CurrencyTotals;
+  buyLog: BuyLogEntry[];
+  longestUpgradeWait: BuyLogEntry | null;
+  postMaxTailSec: number | null;
+  zoneStats: ZoneStats[];
+  waveStats: WaveStats[];
+}
+
+export interface SimulationOutput {
+  generatedAt: string;
+  runs: SimulationResult[];
+}
+
+interface ZoneAccumulator {
+  zoneId: ZoneId;
+  durationMs: number;
+  currencyEarned: CurrencyTotals;
+  shieldBreaks: number;
+  fullReflects: number;
+  upgradesBought: number;
+}
+
+interface WaveAccumulator {
+  waveIndex: number;
+  zoneId: ZoneId | null;
+  durationMs: number;
+  visits: number;
+  currencyEarned: CurrencyTotals;
+  shieldBreaks: number;
+  fullReflects: number;
+}
+
+function toSeconds(timeMs: number): number {
   return Number((timeMs / 1000).toFixed(2));
 }
 
-export function simulateRun({ clicksPerSec = 2, maxMinutes = 30 } = {}) {
+function toPercent(part: number, total: number): number {
+  if (total <= 0) return 0;
+  return Number(((part / total) * 100).toFixed(1));
+}
+
+function formatNumber(value: number): string {
+  return NUMBER_FORMATTER.format(value);
+}
+
+function formatDuration(totalSec: number): string {
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return mins > 0 ? `${mins}m ${secs.toFixed(1)}s` : `${secs.toFixed(1)}s`;
+}
+
+function formatCurrencyMap(totals: CurrencyTotals): string {
+  const entries = Object.entries(totals);
+  if (entries.length === 0) return '0';
+  return entries
+    .map(([currencyId, amount]) => `${formatNumber(amount)} ${currencyId}`)
+    .join(', ');
+}
+
+function formatRateMap(
+  totals: CurrencyTotals,
+  durationSec: number,
+  perMinute = false,
+): string {
+  if (durationSec <= 0) return '-';
+  const entries = Object.entries(totals);
+  if (entries.length === 0) return perMinute ? '0/min' : '0/s';
+  const unit = perMinute ? 'min' : 's';
+  const factor = perMinute ? 60 : 1;
+
+  return entries
+    .map(
+      ([currencyId, amount]) =>
+        `${((amount / durationSec) * factor).toFixed(2)} ${currencyId}/${unit}`,
+    )
+    .join(', ');
+}
+
+function formatTable(
+  headers: string[],
+  rows: string[][],
+  alignRight: boolean[] = [],
+): string {
+  const widths = headers.map((header, colIdx) =>
+    Math.max(header.length, ...rows.map((row) => (row[colIdx] ?? '').length)),
+  );
+
+  const pad = (value: string, colIdx: number) => {
+    const width = widths[colIdx] ?? 0;
+    return alignRight[colIdx] ? value.padStart(width) : value.padEnd(width);
+  };
+
+  const headerLine = headers.map(pad).join('  |  ');
+  const separator = widths.map((w) => '-'.repeat(w)).join('--+--');
+  const bodyLines = rows.map((row) =>
+    headers.map((_, colIdx) => pad(row[colIdx] ?? '', colIdx)).join('  |  '),
+  );
+
+  return [headerLine, separator, ...bodyLines].join('\n');
+}
+
+function formatEventTimestamps(entries: ShieldEventLogEntry[], perLine = 4): string {
+  if (entries.length === 0) return '  none';
+
+  const items = entries.map((entry) => {
+    const zone = entry.zoneId ?? 'unknown';
+    const wave = entry.waveIndex !== null ? `#${entry.waveIndex}` : '#?';
+    return `t=${entry.timeSec.toFixed(1)}s (${zone} ${wave})`;
+  });
+
+  const lines: string[] = [];
+  for (let i = 0; i < items.length; i += perLine) {
+    lines.push(`  ${items.slice(i, i + perLine).join('  |  ')}`);
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Extracts numeric currency balances from `snapshot.wallet`.
+ * Assumes a flat `{ [currencyId]: number }` object; adjust here if `wallet`
+ * nests balances (e.g. `wallet.balances`).
+ */
+function readCurrencyBalances(wallet: GameStateSnapshot['wallet']): CurrencyTotals {
+  const balances: CurrencyTotals = {};
+  for (const [currencyId, amount] of Object.entries(wallet)) {
+    if (typeof amount === 'number' && Number.isFinite(amount)) {
+      balances[currencyId] = amount;
+    }
+  }
+  return balances;
+}
+
+function addCurrencyTotals(target: CurrencyTotals, delta: CurrencyTotals): void {
+  for (const [currencyId, amount] of Object.entries(delta)) {
+    if (amount === 0) continue;
+    target[currencyId] = (target[currencyId] ?? 0) + amount;
+  }
+}
+
+function computeCurrencyDiff(a: CurrencyTotals, b: CurrencyTotals): CurrencyTotals {
+  const diff: CurrencyTotals = {};
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) {
+    const delta = (b[key] ?? 0) - (a[key] ?? 0);
+    if (delta > 0) {
+      diff[key] = delta;
+    }
+  }
+  return diff;
+}
+
+function isRunCleared(snapshot: GameStateSnapshot): boolean {
+  const { waves, currentWave, currentWaveIndex } = snapshot.enemyWave;
+  if (waves.length === 0) return true;
+  return currentWave === null && currentWaveIndex >= waves.length - 1;
+}
+
+function getOrCreateZoneAccumulator(
+  map: Map<ZoneId, ZoneAccumulator>,
+  zoneId: ZoneId,
+): ZoneAccumulator {
+  let acc = map.get(zoneId);
+  if (!acc) {
+    acc = {
+      zoneId,
+      durationMs: 0,
+      currencyEarned: {},
+      shieldBreaks: 0,
+      fullReflects: 0,
+      upgradesBought: 0,
+    };
+    map.set(zoneId, acc);
+  }
+  return acc;
+}
+
+function getOrCreateWaveAccumulator(
+  map: Map<number, WaveAccumulator>,
+  waveIndex: number,
+  zoneId: ZoneId | null,
+): WaveAccumulator {
+  let acc = map.get(waveIndex);
+  if (!acc) {
+    acc = {
+      waveIndex,
+      zoneId,
+      durationMs: 0,
+      visits: 0,
+      currencyEarned: {},
+      shieldBreaks: 0,
+      fullReflects: 0,
+    };
+    map.set(waveIndex, acc);
+  } else if (acc.zoneId === null && zoneId !== null) {
+    acc.zoneId = zoneId;
+  }
+  return acc;
+}
+
+function writeSimulationOutput(results: SimulationResult[]): string {
+  const sortedRuns = [...results].sort((a, b) => a.clicksPerSec - b.clicksPerSec);
+  const payload: SimulationOutput = {
+    generatedAt: new Date().toISOString(),
+    runs: sortedRuns,
+  };
+
+  writeFileSync(OUTPUT_FILE_PATH, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  return OUTPUT_FILE_PATH;
+}
+
+export function simulateRun({
+  clicksPerSec = 2,
+  maxMinutes = 30,
+} = {}): SimulationResult {
   const frame = createTestFrameController();
   const { gameController, getGameStateSnapshot } = composeGameSession({
     requestFrame: frame.requestFrame,
@@ -18,109 +300,444 @@ export function simulateRun({ clicksPerSec = 2, maxMinutes = 30 } = {}) {
   gameController.startSimulation();
   frame.stepFrame(0); // primes LoopController (hasTicked = true)
 
-  const dtMs = 100;
   const maxMs = maxMinutes * 60_000;
   let now = 0;
-  let clickAcc = 0;
-  let shieldBreaks = 0;
-  let wasBroken = false;
-  let fullReflects = 0;
-  let wasFullReflect = false;
-  const buyLog: Array<{ timeSec: number; id: string; tier: number }> = [];
-  const shieldBreakLog: Array<{ timeSec: number; waveIndex: number; zoneId: ZoneId }> =
-    [];
-  const shieldFullReflectLog: Array<{
-    timeSec: number;
-    waveIndex: number;
-    zoneId: ZoneId;
-  }> = [];
-  const durationMsPerWaveIdx = new Map<number, number>();
+  let clickAccMs = 0;
+  let totalClicks = 0;
+  let cleared = false;
 
-  const isRunCleared = (snapshot: GameStateSnapshot): boolean => {
-    const lastIdx = snapshot.enemyWave.waves.length - 1;
-    if (
-      snapshot.enemyWave.currentWave === null &&
-      snapshot.enemyWave.currentWaveIndex >= lastIdx
-    ) {
-      return true;
-    }
+  let prevSnapshot = getGameStateSnapshot();
+  let prevWallet = readCurrencyBalances(prevSnapshot.wallet);
+  const initialCurrency: CurrencyTotals = { ...prevWallet };
+  const totalCurrencyEarned: CurrencyTotals = {};
+  const totalCurrencySpent: CurrencyTotals = {};
 
-    return false;
+  let lastKnownZoneId: ZoneId | null =
+    prevSnapshot.enemyWave.currentWave?.zoneId ?? null;
+  let lastActiveWaveIndex: number | null =
+    prevSnapshot.enemyWave.currentWave !== null
+      ? prevSnapshot.enemyWave.currentWaveIndex
+      : null;
+  let lastVisitedWaveIndex: number | null = null;
+  let highestWaveIndex: number | null = lastActiveWaveIndex;
+  let retreats = 0;
+
+  let wasBroken = prevSnapshot.player.shieldState === 'broken';
+  let wasFullReflect = prevSnapshot.player.shieldState === 'full-reflect';
+  let lastBuyTimeMs = 0;
+
+  const buyLog: BuyLogEntry[] = [];
+  const shieldBreakLog: ShieldEventLogEntry[] = [];
+  const shieldFullReflectLog: ShieldEventLogEntry[] = [];
+  const shieldStateMs: Record<ShieldState, number> = {
+    whole: 0,
+    'full-reflect': 0,
+    broken: 0,
   };
+  const zoneAccMap = new Map<ZoneId, ZoneAccumulator>();
+  const waveAccMap = new Map<number, WaveAccumulator>();
 
   while (now < maxMs) {
-    clickAcc += (clicksPerSec * dtMs) / 1000;
-    while (clickAcc >= 1) {
+    clickAccMs += clicksPerSec * DT_MS;
+    while (clickAccMs >= 1000) {
       gameController.dispatchPlayerAction({ action: 'click-on-shield' });
-      clickAcc -= 1;
+      totalClicks++;
+      clickAccMs -= 1000;
     }
 
-    now += dtMs;
+    now += DT_MS;
     frame.stepFrame(now);
 
     const snapshot = getGameStateSnapshot();
-    const isBroken = snapshot.player.shieldState === 'broken';
-    if (isBroken && !wasBroken) {
-      shieldBreaks++;
-      shieldBreakLog.push({
-        timeSec: toSeconds(now),
-        waveIndex: snapshot.enemyWave.currentWaveIndex,
-        zoneId: snapshot.enemyWave.currentWave!.zoneId,
-      });
-    }
-    wasBroken = isBroken;
+    const walletAfterStep = readCurrencyBalances(snapshot.wallet);
+    const earnedThisTick = computeCurrencyDiff(prevWallet, walletAfterStep);
 
-    const isFullReflect = snapshot.player.shieldState === 'full-reflect';
-    if (isFullReflect && !wasFullReflect) {
-      fullReflects++;
-      shieldFullReflectLog.push({
-        timeSec: toSeconds(now),
-        waveIndex: snapshot.enemyWave.currentWaveIndex,
-        zoneId: snapshot.enemyWave.currentWave!.zoneId,
-      });
-    }
-    wasFullReflect = isFullReflect;
+    const prevWave = prevSnapshot.enemyWave.currentWave;
+    const currentWave = snapshot.enemyWave.currentWave;
 
-    for (const item of snapshot.upgradeShop) {
-      if (item.status === 'affordable') {
-        gameController.buyUpgrade(item.id);
-        buyLog.push({
-          timeSec: toSeconds(now),
-          id: item.id,
-          tier: item.boughtTier + 1,
-        });
+    // Attribute time and currency to the wave active before this step so
+    // clearing-tick payouts stay attached to the wave that generated them.
+    const attributedWaveIndex =
+      prevWave !== null
+        ? prevSnapshot.enemyWave.currentWaveIndex
+        : (lastActiveWaveIndex ??
+          (currentWave !== null ? snapshot.enemyWave.currentWaveIndex : null));
+    const attributedZoneId =
+      prevWave?.zoneId ?? lastKnownZoneId ?? currentWave?.zoneId ?? null;
+
+    // Attribute live shield events to the active wave when present.
+    const eventWaveIndex =
+      currentWave !== null ? snapshot.enemyWave.currentWaveIndex : attributedWaveIndex;
+    const eventZoneId = currentWave?.zoneId ?? attributedZoneId;
+
+    if (currentWave !== null) {
+      const waveIdx = snapshot.enemyWave.currentWaveIndex;
+      if (waveIdx !== lastVisitedWaveIndex) {
+        const waveAcc = getOrCreateWaveAccumulator(
+          waveAccMap,
+          waveIdx,
+          currentWave.zoneId,
+        );
+        waveAcc.visits++;
+        if (lastVisitedWaveIndex !== null && waveIdx < lastVisitedWaveIndex) {
+          retreats++;
+        }
+        lastVisitedWaveIndex = waveIdx;
+      }
+      if (highestWaveIndex === null || waveIdx > highestWaveIndex) {
+        highestWaveIndex = waveIdx;
       }
     }
 
-    const timePerWave =
-      (durationMsPerWaveIdx.get(snapshot.enemyWave.currentWaveIndex) ?? 0) + dtMs;
-    durationMsPerWaveIdx.set(snapshot.enemyWave.currentWaveIndex, timePerWave);
+    if (attributedZoneId !== null) {
+      const zoneAcc = getOrCreateZoneAccumulator(zoneAccMap, attributedZoneId);
+      zoneAcc.durationMs += DT_MS;
+      addCurrencyTotals(zoneAcc.currencyEarned, earnedThisTick);
+    }
+
+    if (attributedWaveIndex !== null) {
+      const waveAcc = getOrCreateWaveAccumulator(
+        waveAccMap,
+        attributedWaveIndex,
+        attributedZoneId,
+      );
+      waveAcc.durationMs += DT_MS;
+      addCurrencyTotals(waveAcc.currencyEarned, earnedThisTick);
+    }
+
+    addCurrencyTotals(totalCurrencyEarned, earnedThisTick);
+
+    const shieldState = snapshot.player.shieldState;
+    shieldStateMs[shieldState] += DT_MS;
+
+    const isBroken = shieldState === 'broken';
+    if (isBroken && !wasBroken) {
+      shieldBreakLog.push({
+        timeSec: toSeconds(now),
+        waveIndex: eventWaveIndex,
+        zoneId: eventZoneId,
+      });
+      if (eventZoneId !== null) {
+        getOrCreateZoneAccumulator(zoneAccMap, eventZoneId).shieldBreaks++;
+      }
+      if (eventWaveIndex !== null) {
+        getOrCreateWaveAccumulator(waveAccMap, eventWaveIndex, eventZoneId)
+          .shieldBreaks++;
+      }
+    }
+    wasBroken = isBroken;
+
+    const isFullReflect = shieldState === 'full-reflect';
+    if (isFullReflect && !wasFullReflect) {
+      shieldFullReflectLog.push({
+        timeSec: toSeconds(now),
+        waveIndex: eventWaveIndex,
+        zoneId: eventZoneId,
+      });
+      if (eventZoneId !== null) {
+        getOrCreateZoneAccumulator(zoneAccMap, eventZoneId).fullReflects++;
+      }
+      if (eventWaveIndex !== null) {
+        getOrCreateWaveAccumulator(waveAccMap, eventWaveIndex, eventZoneId)
+          .fullReflects++;
+      }
+    }
+    wasFullReflect = isFullReflect;
+
+    // Re-read the shop after each purchase so stale `affordable` items never
+    // trigger false buyLog entries when funds run out mid-tick.
+    const failedIdsThisTick = new Set<string>();
+    while (true) {
+      const beforeBuySnapshot = getGameStateSnapshot();
+      const candidate = beforeBuySnapshot.upgradeShop.find(
+        (item) => item.status === 'affordable' && !failedIdsThisTick.has(item.id),
+      );
+      if (!candidate) break;
+
+      const prevTier = candidate.boughtTier;
+      const beforeBuyWallet = readCurrencyBalances(beforeBuySnapshot.wallet);
+
+      gameController.buyUpgrade(candidate.id);
+
+      const afterBuySnapshot = getGameStateSnapshot();
+      const updatedItem = afterBuySnapshot.upgradeShop.find(
+        (item) => item.id === candidate.id,
+      );
+      const boughtSucceeded =
+        updatedItem !== undefined &&
+        (updatedItem.status === 'maxed' ||
+          ('boughtTier' in updatedItem && updatedItem.boughtTier > prevTier));
+
+      if (!boughtSucceeded) {
+        failedIdsThisTick.add(candidate.id);
+        continue;
+      }
+
+      const afterBuyWallet = readCurrencyBalances(afterBuySnapshot.wallet);
+      const cost = computeCurrencyDiff(afterBuyWallet, beforeBuyWallet);
+      addCurrencyTotals(totalCurrencySpent, cost);
+
+      if (eventZoneId !== null) {
+        getOrCreateZoneAccumulator(zoneAccMap, eventZoneId).upgradesBought++;
+      }
+
+      buyLog.push({
+        timeSec: toSeconds(now),
+        deltaSec: toSeconds(now - lastBuyTimeMs),
+        id: candidate.id,
+        tier: prevTier + 1,
+        waveIndex: eventWaveIndex,
+        zoneId: eventZoneId,
+        cost,
+      });
+      lastBuyTimeMs = now;
+    }
+
+    prevSnapshot = getGameStateSnapshot();
+    prevWallet = readCurrencyBalances(prevSnapshot.wallet);
+    if (currentWave !== null) {
+      lastKnownZoneId = currentWave.zoneId;
+      lastActiveWaveIndex = snapshot.enemyWave.currentWaveIndex;
+    }
 
     if (isRunCleared(snapshot)) {
+      cleared = true;
       break;
     }
   }
 
+  const finalSnapshot = getGameStateSnapshot();
+  const totalWaves = finalSnapshot.enemyWave.waves.length;
+  const remainingCurrency = readCurrencyBalances(finalSnapshot.wallet);
   gameController.stopSimulation();
+
+  const elapsedSec = toSeconds(now);
+  const longestUpgradeWait = buyLog.reduce<BuyLogEntry | null>(
+    (longest, entry) =>
+      longest === null || entry.deltaSec > longest.deltaSec ? entry : longest,
+    null,
+  );
+  const postMaxTailSec = buyLog.length > 0 ? toSeconds(now - lastBuyTimeMs) : null;
+
+  const zoneStats: ZoneStats[] = Array.from(zoneAccMap.values()).map((acc) => ({
+    zoneId: acc.zoneId,
+    durationSec: toSeconds(acc.durationMs),
+    shareOfRunPct: toPercent(acc.durationMs, now),
+    currencyEarned: acc.currencyEarned,
+    shieldBreaks: acc.shieldBreaks,
+    fullReflects: acc.fullReflects,
+    upgradesBought: acc.upgradesBought,
+  }));
+
+  const waveStats: WaveStats[] = Array.from(waveAccMap.values())
+    .sort((a, b) => a.waveIndex - b.waveIndex)
+    .map((acc) => {
+      const durationSec = toSeconds(acc.durationMs);
+      return {
+        waveIndex: acc.waveIndex,
+        zoneId: acc.zoneId,
+        durationSec,
+        visits: acc.visits,
+        avgVisitSec:
+          acc.visits > 0 ? toSeconds(acc.durationMs / acc.visits) : durationSec,
+        currencyEarned: acc.currencyEarned,
+        shieldBreaks: acc.shieldBreaks,
+        fullReflects: acc.fullReflects,
+      };
+    });
+
   return {
-    clearedInSec: now / 1000,
+    cleared,
+    elapsedSec,
     clicksPerSec,
     maxMinutes,
-    totalWaves: getGameStateSnapshot().enemyWave.waves.length,
-    buyLog,
-    remainingCurrency: getGameStateSnapshot().wallet,
-    shieldBreaks,
+    totalClicks,
+    effectiveClicksPerSec:
+      elapsedSec > 0 ? Number((totalClicks / elapsedSec).toFixed(2)) : 0,
+    totalWaves,
+    highestWaveIndex,
+    retreats,
+    shieldBreaks: shieldBreakLog.length,
     shieldBreakLog,
-    fullReflects,
+    fullReflects: shieldFullReflectLog.length,
     shieldFullReflectLog,
-    durationSecondsPerWave: Array.from(durationMsPerWaveIdx.entries()).map((e) => ({
-      waveIndex: e[0],
-      duration: toSeconds(e[1]),
-    })),
+    shieldStateSeconds: {
+      whole: toSeconds(shieldStateMs.whole),
+      'full-reflect': toSeconds(shieldStateMs['full-reflect']),
+      broken: toSeconds(shieldStateMs.broken),
+    },
+    shieldStatePct: {
+      whole: toPercent(shieldStateMs.whole, now),
+      'full-reflect': toPercent(shieldStateMs['full-reflect'], now),
+      broken: toPercent(shieldStateMs.broken, now),
+    },
+    initialCurrency,
+    totalCurrencyEarned,
+    totalCurrencySpent,
+    remainingCurrency,
+    buyLog,
+    longestUpgradeWait,
+    postMaxTailSec,
+    zoneStats,
+    waveStats,
   };
 }
 
+function formatRunReport(result: SimulationResult): string {
+  const status = result.cleared ? 'CLEARED' : 'TIMED OUT';
+  const wavesReached =
+    result.highestWaveIndex !== null ? result.highestWaveIndex + 1 : 0;
+  const waveProgress = result.cleared
+    ? `${result.totalWaves}/${result.totalWaves} waves`
+    : `reached ${wavesReached}/${result.totalWaves} waves`;
+
+  const longestWaitLabel = result.longestUpgradeWait
+    ? `${result.longestUpgradeWait.deltaSec.toFixed(1)}s (${result.longestUpgradeWait.id} T${result.longestUpgradeWait.tier})`
+    : '-';
+  const tailLabel =
+    result.postMaxTailSec !== null
+      ? `${formatDuration(result.postMaxTailSec)} (${result.postMaxTailSec.toFixed(1)}s)`
+      : '-';
+
+  const lines: string[] = [
+    '='.repeat(80),
+    `HEADLESS SIM | ${result.clicksPerSec} clicks/s | ${status} in ${formatDuration(result.elapsedSec)} (${result.elapsedSec.toFixed(1)}s)`,
+    '='.repeat(80),
+    `Outcome       : ${status} (${waveProgress})`,
+    `Clicks        : ${formatNumber(result.totalClicks)} total (${result.effectiveClicksPerSec.toFixed(2)} eff./s)`,
+    `Shield Breaks : ${result.shieldBreaks}  |  Retreats: ${result.retreats}  |  Full Reflects: ${result.fullReflects}`,
+    `Shield Uptime : whole ${result.shieldStatePct.whole.toFixed(1)}% (${result.shieldStateSeconds.whole.toFixed(1)}s) | full-reflect ${result.shieldStatePct['full-reflect'].toFixed(1)}% (${result.shieldStateSeconds['full-reflect'].toFixed(1)}s) | broken ${result.shieldStatePct.broken.toFixed(1)}% (${result.shieldStateSeconds.broken.toFixed(1)}s)`,
+    `Buy Pacing    : ${result.buyLog.length} buys | longest wait ${longestWaitLabel} | post-max tail ${tailLabel}`,
+    `Economy       : earned ${formatCurrencyMap(result.totalCurrencyEarned)} | spent ${formatCurrencyMap(result.totalCurrencySpent)} | remaining ${formatCurrencyMap(result.remainingCurrency)}`,
+    `Earn Rate     : ${formatRateMap(result.totalCurrencyEarned, result.elapsedSec)} (${formatRateMap(result.totalCurrencyEarned, result.elapsedSec, true)})`,
+  ];
+
+  lines.push('', '-- By Zone --');
+  if (result.zoneStats.length > 0) {
+    lines.push(
+      formatTable(
+        ['Zone', 'Time', '%Run', 'Earned', 'Rate/s', 'Breaks', 'FullRef', 'Buys'],
+        result.zoneStats.map((z) => [
+          z.zoneId,
+          formatDuration(z.durationSec),
+          `${z.shareOfRunPct.toFixed(1)}%`,
+          formatCurrencyMap(z.currencyEarned),
+          formatRateMap(z.currencyEarned, z.durationSec),
+          String(z.shieldBreaks),
+          String(z.fullReflects),
+          String(z.upgradesBought),
+        ]),
+        [false, true, true, true, true, true, true, true],
+      ),
+    );
+  } else {
+    lines.push('  none');
+  }
+
+  lines.push('', '-- By Wave --');
+  if (result.waveStats.length > 0) {
+    lines.push(
+      formatTable(
+        ['Idx', 'Zone', 'Time', 'Visits', 'Avg/Visit', 'Earned', 'Breaks', 'FullRef'],
+        result.waveStats.map((w) => [
+          String(w.waveIndex),
+          w.zoneId ?? '-',
+          formatDuration(w.durationSec),
+          String(w.visits),
+          formatDuration(w.avgVisitSec),
+          formatCurrencyMap(w.currencyEarned),
+          String(w.shieldBreaks),
+          String(w.fullReflects),
+        ]),
+        [true, false, true, true, true, true, true, true],
+      ),
+    );
+  } else {
+    lines.push('  none');
+  }
+
+  lines.push('', '-- Upgrade Purchases --');
+  if (result.buyLog.length > 0) {
+    lines.push(
+      formatTable(
+        ['#', 'Time', '+Delta', 'Upgrade', 'Tier', 'Cost', 'Where'],
+        result.buyLog.map((b, index) => [
+          String(index + 1),
+          formatDuration(b.timeSec),
+          `+${b.deltaSec.toFixed(1)}s`,
+          b.id,
+          `T${b.tier}`,
+          formatCurrencyMap(b.cost),
+          `${b.zoneId ?? '-'} ${b.waveIndex !== null ? `#${b.waveIndex}` : '#?'}`,
+        ]),
+        [true, true, true, false, false, true, false],
+      ),
+    );
+  } else {
+    lines.push('  none');
+  }
+
+  lines.push(
+    '',
+    `-- Shield Breaks (${result.shieldBreaks}) --`,
+    formatEventTimestamps(result.shieldBreakLog),
+  );
+
+  lines.push(
+    '',
+    `-- Full Reflects (${result.fullReflects}) --`,
+    formatEventTimestamps(result.shieldFullReflectLog),
+  );
+
+  return lines.join('\n');
+}
+
+function formatComparisonTable(results: SimulationResult[]): string {
+  const sorted = [...results].sort((a, b) => a.clicksPerSec - b.clicksPerSec);
+  const rows = sorted.map((r) => {
+    const wavesReached = r.highestWaveIndex !== null ? r.highestWaveIndex + 1 : 0;
+    return [
+      String(r.clicksPerSec),
+      r.cleared ? 'CLEARED' : 'TIMEOUT',
+      formatDuration(r.elapsedSec),
+      `${r.cleared ? r.totalWaves : wavesReached}/${r.totalWaves}`,
+      formatCurrencyMap(r.totalCurrencyEarned),
+      formatRateMap(r.totalCurrencyEarned, r.elapsedSec),
+      String(r.shieldBreaks),
+      String(r.retreats),
+      `${r.shieldStatePct['full-reflect'].toFixed(1)}%`,
+      `${r.shieldStatePct.broken.toFixed(1)}%`,
+      r.postMaxTailSec !== null ? formatDuration(r.postMaxTailSec) : '-',
+    ];
+  });
+
+  return [
+    '='.repeat(80),
+    'PROFILE COMPARISON',
+    '='.repeat(80),
+    formatTable(
+      [
+        'CPS',
+        'Status',
+        'Time',
+        'Waves',
+        'Earned',
+        'Rate/s',
+        'Breaks',
+        'Retreats',
+        'FullRef%',
+        'Broken%',
+        'DeadTail',
+      ],
+      rows,
+      [true, false, true, true, true, true, true, true, true, true, true],
+    ),
+  ].join('\n');
+}
+
 describe('Headless Simulation', () => {
+  const results: SimulationResult[] = [];
+
   it.each([
     { clicksPerSec: 0 },
     { clicksPerSec: 1 },
@@ -128,8 +745,17 @@ describe('Headless Simulation', () => {
     { clicksPerSec: 4 },
   ])('runs with $clicksPerSec clicks per second', ({ clicksPerSec }) => {
     const result = simulateRun({ clicksPerSec, maxMinutes: 30 });
-    console.log(result, '\n');
+    results.push(result);
+    console.log(`${formatRunReport(result)}\n`);
 
     expect(true).toBe(true);
+  });
+
+  afterAll(() => {
+    if (results.length > 0) {
+      console.log(`${formatComparisonTable(results)}\n`);
+      const outputPath = writeSimulationOutput(results);
+      console.log(`JSON output written to ${outputPath}\n`);
+    }
   });
 });
